@@ -1,0 +1,18 @@
+# Local PostgreSQL for development:  docker compose up -d
+# Then set in .env.local:
+#   DATABASE_URL=postgres://ovation:ovation@localhost:5432/ovation
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ovation
+      POSTGRES_PASSWORD: ovation
+      POSTGRES_DB: ovation
+    ports:
+      - "5432:5432"
+    volumes:
+      - ovation-pg:/var/lib/postgresql/data
+
+volumes:
+  ovation-pg:

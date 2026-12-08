@@ -4,7 +4,7 @@ import { useData } from "@/lib/store";
 import { Check, X } from "lucide-react";
 
 const STATUS_STYLE = {
-  pending: "bg-gold/15 text-gold",
+  pending: "bg-gold/15 text-gold-text",
   approved: "bg-panel-raised text-silver",
   rejected: "bg-red/15 text-red",
 };
@@ -42,7 +42,7 @@ export default function OrganizersPage() {
             <div className="flex gap-2">
               <button
                 onClick={() => approveOrganizer(o.id).catch((err) => alert(err.message))}
-                className="flex items-center gap-1.5 rounded-md bg-gold px-3 py-2 text-sm font-medium text-ink hover:opacity-90"
+                className="flex items-center gap-1.5 rounded-md bg-gold px-3 py-2 text-sm font-medium text-on-gold hover:opacity-90"
               >
                 <Check size={14} /> Setujui
               </button>

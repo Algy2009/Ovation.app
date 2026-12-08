@@ -122,7 +122,7 @@ export default function EventDetailPage() {
             </label>
           </div>
           <div className="flex gap-3">
-            <button type="submit" className="rounded-md bg-gold px-5 py-2.5 text-sm font-medium text-ink hover:opacity-90">Simpan perubahan</button>
+            <button type="submit" className="rounded-md bg-gold px-5 py-2.5 text-sm font-medium text-on-gold hover:opacity-90">Simpan perubahan</button>
             <button type="button" onClick={() => setEditingEvent(false)} className="text-sm text-silver-dim hover:text-silver">Batal</button>
           </div>
           {error && <p className="text-sm text-red">{error}</p>}
@@ -136,7 +136,7 @@ export default function EventDetailPage() {
               <div>
                 <div className="flex items-center gap-2">
                   <h1 className="font-display text-3xl tracking-tight text-paper">{event.name}</h1>
-                  <span className={`rounded-full px-2 py-0.5 text-[11px] ${event.status === "published" ? "bg-gold/15 text-gold" : "bg-silver-dim/15 text-silver-dim"}`}>
+                  <span className={`rounded-full px-2 py-0.5 text-[11px] ${event.status === "published" ? "bg-gold/15 text-gold-text" : "bg-silver-dim/15 text-silver-dim"}`}>
                     {event.status === "published" ? "Tayang" : "Draf"}
                   </span>
                   {event.highDemand && (
@@ -151,12 +151,12 @@ export default function EventDetailPage() {
               </div>
 
               <div className="flex shrink-0 flex-col items-end gap-2">
-                <button onClick={startEdit} className="flex items-center gap-1.5 rounded-md border border-line px-3 py-2 text-sm text-silver hover:border-gold hover:text-gold">
+                <button onClick={startEdit} className="flex items-center gap-1.5 rounded-md border border-line px-3 py-2 text-sm text-silver hover:border-gold hover:text-gold-text">
                   <Pencil size={14} /> Edit
                 </button>
                 <button
                   onClick={toggleStatus}
-                  className="rounded-md border border-line px-3 py-2 text-sm text-silver hover:border-gold hover:text-gold"
+                  className="rounded-md border border-line px-3 py-2 text-sm text-silver hover:border-gold hover:text-gold-text"
                 >
                   {event.status === "published" ? "Jadikan draf" : "Tayangkan"}
                 </button>
@@ -187,7 +187,7 @@ export default function EventDetailPage() {
       <div className="mt-10 flex items-center justify-between">
         <h2 className="font-display text-xl tracking-tight text-paper">Kategori tiket</h2>
         {!addingCategory && (
-          <button onClick={() => setAddingCategory(true)} className="flex items-center gap-2 rounded-md border border-line px-3 py-1.5 text-sm text-silver hover:border-gold hover:text-gold">
+          <button onClick={() => setAddingCategory(true)} className="flex items-center gap-2 rounded-md border border-line px-3 py-1.5 text-sm text-silver hover:border-gold hover:text-gold-text">
             <PlusCircle size={15} /> Tambah kategori
           </button>
         )}
@@ -220,7 +220,7 @@ export default function EventDetailPage() {
               </div>
               <QuotaBar sold={c.sold} quota={c.quota || 1} className="flex-1" />
               <div className="flex shrink-0 gap-1">
-                <button onClick={() => setEditingCategoryId(c.id)} className="rounded p-2 text-silver-dim hover:bg-panel-raised hover:text-gold" aria-label={`Edit ${c.name}`}>
+                <button onClick={() => setEditingCategoryId(c.id)} className="rounded p-2 text-silver-dim hover:bg-panel-raised hover:text-gold-text" aria-label={`Edit ${c.name}`}>
                   <Pencil size={14} />
                 </button>
                 <button

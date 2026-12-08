@@ -39,7 +39,7 @@ export default function EventsPage() {
         </div>
         <Link
           href="/admin/events/new"
-          className="flex items-center gap-2 rounded-md bg-gold px-4 py-2 text-sm font-medium text-ink transition-opacity hover:opacity-90"
+          className="flex items-center gap-2 rounded-md bg-gold px-4 py-2 text-sm font-medium text-on-gold transition-opacity hover:opacity-90"
         >
           <PlusCircle size={16} />
           Event baru
@@ -94,7 +94,7 @@ export default function EventsPage() {
                   <span
                     className={`rounded-full px-2 py-0.5 text-[11px] ${
                       e.status === "published"
-                        ? "bg-gold/15 text-gold"
+                        ? "bg-gold/15 text-gold-text"
                         : "bg-silver-dim/15 text-silver-dim"
                     }`}
                   >

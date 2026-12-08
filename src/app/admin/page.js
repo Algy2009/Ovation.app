@@ -53,7 +53,7 @@ export default function DashboardPage() {
         </div>
         <Link
           href="/admin/events/new"
-          className="rounded-md bg-gold px-4 py-2 text-sm font-medium text-ink transition-opacity hover:opacity-90"
+          className="rounded-md bg-gold px-4 py-2 text-sm font-medium text-on-gold transition-opacity hover:opacity-90"
         >
           Buat event
         </Link>
@@ -80,7 +80,7 @@ export default function DashboardPage() {
         <h2 className="font-display text-xl tracking-tight text-paper">Event terbaru</h2>
         <Link
           href="/admin/events"
-          className="flex items-center gap-1 text-sm text-silver hover:text-gold"
+          className="flex items-center gap-1 text-sm text-silver hover:text-gold-text"
         >
           Lihat semua <ArrowUpRight size={14} />
         </Link>

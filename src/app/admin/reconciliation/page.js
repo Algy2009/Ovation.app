@@ -65,7 +65,7 @@ export default function ReconciliationPage() {
         </div>
         <button
           onClick={exportCsv}
-          className="flex items-center gap-2 rounded-md border border-line px-3 py-2 text-sm text-silver hover:border-gold hover:text-gold"
+          className="flex items-center gap-2 rounded-md border border-line px-3 py-2 text-sm text-silver hover:border-gold hover:text-gold-text"
         >
           <Download size={15} /> Ekspor CSV
         </button>

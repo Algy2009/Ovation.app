@@ -48,7 +48,9 @@ export const orders = sqliteTable("orders", {
   eventId: text("event_id").notNull(),
   categoryId: text("category_id").notNull(),
   qty: integer("qty").notNull(),
+  adminFee: integer("admin_fee").notNull().default(0),
   total: integer("total").notNull(),
+  seats: text("seats"), // JSON array of selected seat codes, e.g. ["A1","A2"]
   buyerName: text("buyer_name").notNull(),
   buyerEmail: text("buyer_email").notNull(),
   status: text("status").notNull().default("paid"), // pending | paid | refund_requested | refunded | blocked | expired | cancelled | failed

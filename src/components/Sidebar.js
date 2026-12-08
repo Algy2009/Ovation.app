@@ -2,8 +2,21 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutGrid, Ticket, PlusCircle, LineChart, Wallet, ShieldCheck, Headset, ShieldAlert, RotateCcw, LogOut, Globe } from "lucide-react";
+import {
+  LayoutGrid,
+  Ticket,
+  PlusCircle,
+  LineChart,
+  Wallet,
+  ShieldCheck,
+  Headset,
+  ShieldAlert,
+  RotateCcw,
+  LogOut,
+  Globe,
+} from "lucide-react";
 import Mark from "./Mark";
+import ThemeToggle from "./ThemeToggle";
 import { useAuth } from "@/lib/auth";
 
 const ADMIN_NAV = [
@@ -31,31 +44,35 @@ export default function Sidebar({ section = "admin" }) {
   }
 
   return (
-    <aside className="flex h-screen w-60 shrink-0 flex-col border-r border-line bg-panel">
-      <div className="flex items-center gap-2 border-b border-line px-5 py-6">
-        <Mark className="h-6 w-9 text-gold" />
-        <div>
-          <p className="font-display text-lg leading-none tracking-tight text-paper">OVATION</p>
-          <p className="mt-1 text-[11px] text-silver-dim">
-            {section === "superadmin" ? "Super Admin" : "Admin Console"}
-          </p>
+    <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col border-r border-line bg-panel">
+      <div className="flex items-center justify-between border-b border-line px-5 py-5">
+        <div className="flex items-center gap-2.5">
+          <Mark className="h-5 w-8 text-gold" />
+          <div>
+            <p className="font-display text-base leading-none tracking-tight text-paper">OVATION</p>
+            <p className="mt-1 text-[11px] font-medium text-silver-dim">
+              {section === "superadmin" ? "Super Admin" : "Admin Console"}
+            </p>
+          </div>
         </div>
+        <ThemeToggle className="h-8 w-8" />
       </div>
 
-      <nav className="flex flex-1 flex-col gap-1 px-3 py-4">
+      <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-4">
         {nav.map(({ href, label, icon: Icon, exact }) => {
           const active = exact ? pathname === href : pathname.startsWith(href);
           return (
             <Link
               key={href}
               href={href}
-              className={`flex items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors ${
-                active ? "bg-panel-raised text-paper" : "text-silver hover:bg-panel-raised/60 hover:text-paper"
+              className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                active
+                  ? "bg-gold/15 text-gold-text"
+                  : "text-silver hover:bg-panel-raised hover:text-paper"
               }`}
             >
-              <span className={`h-1.5 w-1.5 rounded-full ${active ? "bg-gold" : "bg-transparent"}`} aria-hidden />
-              <Icon size={16} strokeWidth={2} />
-              {label}
+              <Icon size={16} strokeWidth={1.9} className={active ? "text-gold-text" : "text-silver-dim"} />
+              <span className="truncate">{label}</span>
             </Link>
           );
         })}
@@ -63,41 +80,41 @@ export default function Sidebar({ section = "admin" }) {
         {section === "admin" && (
           <Link
             href="/admin/events/new"
-            className="mt-3 flex items-center gap-2 rounded-md border border-dashed border-line px-3 py-2.5 text-sm text-silver transition-colors hover:border-gold hover:text-gold"
+            className="mt-3 flex items-center gap-2.5 rounded-lg border border-dashed border-line px-3 py-2.5 text-sm font-medium text-silver transition-colors hover:border-gold/60 hover:bg-gold/10 hover:text-gold-text"
           >
             <PlusCircle size={16} />
             Event baru
           </Link>
         )}
 
-        <div className="mt-4 border-t border-line pt-4">
+        <div className="mt-4 space-y-1 border-t border-line pt-4">
           {session?.role === "super_admin" && (
             <Link
               href={section === "superadmin" ? "/admin" : "/superadmin"}
-              className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm text-silver hover:bg-panel-raised/60 hover:text-paper"
+              className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-silver transition-colors hover:bg-panel-raised hover:text-paper"
             >
-              <ShieldCheck size={16} />
+              <ShieldCheck size={16} className="text-silver-dim" />
               {section === "superadmin" ? "Buka Admin Console" : "Buka Super Admin"}
             </Link>
           )}
           <Link
             href="/"
-            className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm text-silver hover:bg-panel-raised/60 hover:text-paper"
+            className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-silver transition-colors hover:bg-panel-raised hover:text-paper"
           >
-            <Globe size={16} />
+            <Globe size={16} className="text-silver-dim" />
             Lihat situs publik
           </Link>
         </div>
       </nav>
 
       <div className="border-t border-line px-5 py-4">
-        <p className="text-sm text-paper">{session?.name ?? "—"}</p>
-        <p className="mt-0.5 truncate text-[11px] text-silver-dim">{session?.email ?? ""}</p>
+        <p className="truncate text-sm font-medium text-paper">{session?.name ?? "—"}</p>
+        <p className="mt-0.5 truncate text-xs text-silver-dim">{session?.email ?? ""}</p>
         <button
           onClick={handleLogout}
-          className="mt-3 flex items-center gap-1.5 text-xs text-silver-dim hover:text-red"
+          className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-silver-dim transition-colors hover:text-red"
         >
-          <LogOut size={12} /> Keluar
+          <LogOut size={13} /> Keluar
         </button>
       </div>
     </aside>

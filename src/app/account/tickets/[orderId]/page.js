@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useData } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { formatDate, formatIDR } from "@/lib/format";
+import { parseSeats } from "@/lib/seats";
 import PublicHeader from "@/components/PublicHeader";
 import RequireRole from "@/components/RequireRole";
 import { ArrowLeft, QrCode, Clock, CreditCard, RefreshCw } from "lucide-react";
@@ -22,7 +23,10 @@ function useCountdown(iso) {
     return () => clearInterval(t);
   }, [iso]);
   const s = Math.max(0, Math.floor(left / 1000));
-  return { expired: left <= 0, label: `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}` };
+  return {
+    expired: left <= 0,
+    label: `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`,
+  };
 }
 
 function PendingPanel({ order }) {
@@ -65,15 +69,15 @@ function PendingPanel({ order }) {
     });
 
   return (
-    <div className="mt-5 rounded-lg border border-gold/40 bg-panel p-6">
+    <div className="mt-5 rounded-xl border border-gold/40 bg-panel p-6">
       <div className="flex items-center justify-between">
-        <p className="flex items-center gap-2 text-sm text-gold">
+        <p className="flex items-center gap-2 text-sm font-semibold text-gold-text">
           <Clock size={15} /> Menunggu pembayaran
         </p>
-        <p className="font-display text-xl text-paper">{countdown.label}</p>
+        <p className="tabular-nums font-display text-xl text-paper">{countdown.label}</p>
       </div>
-      <p className="mt-2 text-sm text-silver-dim">
-        Selesaikan pembayaran {formatIDR(order.total)} sebelum waktu habis, atau pesanan dibatalkan otomatis.
+      <p className="tabular-nums mt-2 text-sm leading-relaxed text-silver-dim">
+        Selesaikan pembayaran <span className="font-medium text-paper">{formatIDR(order.total)}</span> sebelum waktu habis, atau pesanan dibatalkan otomatis.
       </p>
 
       {mode === "mock" && (
@@ -86,8 +90,10 @@ function PendingPanel({ order }) {
               <button
                 key={m}
                 onClick={() => setMethod(m)}
-                className={`rounded-md border px-3.5 py-2.5 text-left text-sm ${
-                  method === m ? "border-gold bg-gold/10 text-paper" : "border-line text-silver hover:border-silver-dim"
+                className={`rounded-lg border px-3.5 py-2.5 text-left text-sm font-medium transition-colors ${
+                  method === m
+                    ? "border-gold bg-gold/10 text-paper"
+                    : "border-line bg-ink text-silver hover:border-silver-dim"
                 }`}
               >
                 {m}
@@ -98,14 +104,14 @@ function PendingPanel({ order }) {
             <button
               disabled={busy}
               onClick={() => run(() => mockPay(order.id, "success", method))}
-              className="flex-1 rounded-md bg-gold py-2.5 text-sm font-medium text-ink hover:opacity-90 disabled:opacity-60"
+              className="flex-1 rounded-lg bg-gold py-2.5 text-sm font-semibold text-on-gold hover:opacity-90 disabled:opacity-60"
             >
               Simulasikan berhasil
             </button>
             <button
               disabled={busy}
               onClick={() => run(() => mockPay(order.id, "failed", method))}
-              className="rounded-md border border-line px-3 py-2.5 text-sm text-silver-dim hover:border-red hover:text-red disabled:opacity-60"
+              className="rounded-lg border border-line px-3.5 py-2.5 text-sm font-medium text-silver-dim hover:border-red hover:text-red disabled:opacity-60"
             >
               Simulasikan gagal
             </button>
@@ -114,18 +120,18 @@ function PendingPanel({ order }) {
       )}
 
       {mode === "midtrans" && (
-        <div className="mt-5 space-y-2">
+        <div className="mt-5 space-y-2.5">
           <button
             disabled={busy || countdown.expired}
             onClick={payWithMidtrans}
-            className="flex w-full items-center justify-center gap-2 rounded-md bg-gold py-3 text-sm font-medium text-ink hover:opacity-90 disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-gold py-3 text-sm font-semibold text-on-gold hover:opacity-90 disabled:opacity-60"
           >
             <CreditCard size={16} /> Bayar sekarang
           </button>
           <button
             disabled={busy}
             onClick={() => run(() => syncPayment(order.id))}
-            className="flex w-full items-center justify-center gap-2 rounded-md border border-line py-2.5 text-sm text-silver hover:border-gold hover:text-gold disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 rounded-lg border border-line bg-ink py-2.5 text-sm font-medium text-silver transition-colors hover:border-gold/50 hover:text-paper disabled:opacity-60"
           >
             <RefreshCw size={14} /> Saya sudah bayar, cek status
           </button>
@@ -137,7 +143,7 @@ function PendingPanel({ order }) {
       <button
         disabled={busy}
         onClick={() => run(() => cancelOrder(order.id))}
-        className="mt-4 text-xs text-silver-dim hover:text-red"
+        className="mt-4 text-xs font-medium text-silver-dim transition-colors hover:text-red"
       >
         Batalkan pesanan
       </button>
@@ -157,7 +163,7 @@ function TicketBody() {
     return (
       <div className="min-h-screen bg-ink text-paper">
         <PublicHeader />
-        <p className="p-10 text-center text-silver-dim">Memuat data…</p>
+        <p className="p-10 text-center text-sm text-silver-dim">Memuat data…</p>
       </div>
     );
   }
@@ -167,12 +173,15 @@ function TicketBody() {
     return (
       <div className="min-h-screen bg-ink text-paper">
         <PublicHeader />
-        <p className="p-10 text-center text-silver-dim">Tiket tidak ditemukan.</p>
+        <p className="p-10 text-center text-sm text-silver-dim">Tiket tidak ditemukan.</p>
       </div>
     );
   }
   const event = getEvent(order.eventId);
   const category = event?.categories.find((c) => c.id === order.categoryId);
+  const seats = parseSeats(order.seats);
+  const adminFee = order.adminFee ?? 0;
+  const ticketSubtotal = Math.max(0, order.total - adminFee);
   const hasTicket = ["paid", "refund_requested", "refunded"].includes(order.status);
 
   async function submitRefund(e) {
@@ -196,41 +205,54 @@ function TicketBody() {
   return (
     <div className="min-h-screen bg-ink text-paper">
       <PublicHeader />
-      <div className="mx-auto max-w-md px-6 py-8">
-        <Link href="/account" className="flex items-center gap-1 text-sm text-silver-dim hover:text-silver">
-          <ArrowLeft size={14} /> Riwayat transaksi
+      <main className="mx-auto max-w-md px-6 py-8 pb-16">
+        <Link
+          href="/account"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-silver-dim transition-colors hover:text-paper"
+        >
+          <ArrowLeft size={15} /> Riwayat transaksi
         </Link>
 
         {order.status === "pending" && <PendingPanel order={order} />}
 
         {endedMessage && (
-          <p className="mt-5 rounded-md border border-line bg-panel px-4 py-3 text-sm text-silver-dim">{endedMessage}</p>
+          <p className="mt-5 rounded-xl border border-line bg-panel px-4 py-3 text-sm text-silver-dim">
+            {endedMessage}
+          </p>
         )}
 
-        <div className={`mt-5 overflow-hidden rounded-lg border border-line bg-panel ${hasTicket ? "" : "opacity-70"}`}>
+        <div className={`mt-5 overflow-hidden rounded-xl border border-line bg-panel ${hasTicket ? "" : "opacity-75"}`}>
           <div className="border-b border-dashed border-line p-6 text-center">
-            <p className="text-xs uppercase tracking-wide text-silver-dim">{hasTicket ? "E-Tiket" : "Ringkasan pesanan"}</p>
-            <h1 className="mt-1 font-display text-2xl tracking-tight text-paper">{event?.name}</h1>
-            <p className="mt-1 text-sm text-silver-dim">
+            <p className="text-[11px] font-semibold uppercase tracking-widest text-gold-text">
+              {hasTicket ? "E-Tiket Resmi" : "Ringkasan Pesanan"}
+            </p>
+            <h1 className="mt-2 font-display text-2xl tracking-tight text-paper">{event?.name}</h1>
+            <p className="mt-1.5 text-sm text-silver">
               {event?.venue}, {event?.city}
             </p>
-            <p className="text-sm text-silver-dim">{formatDate(event?.date)}{event?.time ? `, ${event.time}` : ""}</p>
+            <p className="tabular-nums mt-0.5 text-sm text-silver-dim">
+              {formatDate(event?.date)}
+              {event?.time ? `, ${event.time}` : ""}
+            </p>
           </div>
 
           {hasTicket && (
-            <div className="flex flex-col items-center gap-4 p-6">
-              <div className="flex h-40 w-40 items-center justify-center rounded-md bg-paper">
-                <QrCode size={110} className="text-ink" />
+            <div className="flex flex-col items-center gap-3.5 p-6">
+              <div className="flex h-44 w-44 items-center justify-center rounded-xl border border-line bg-white p-3">
+                <QrCode size={120} className="text-[#18181b]" />
               </div>
               <p className="text-xs text-silver-dim">Tunjukkan kode ini di pintu masuk venue</p>
             </div>
           )}
 
-          <div className="space-y-2 border-t border-dashed border-line p-6 text-sm">
+          <div className="space-y-2.5 border-t border-dashed border-line p-6 text-sm">
             <Row label="Kategori" value={category?.name} />
-            <Row label="Jumlah" value={`${order.qty} tiket`} />
-            <Row label="Total bayar" value={formatIDR(order.total)} />
-            <Row label="Kode pesanan" value={order.id} />
+            <Row label="Jumlah" value={`${order.qty} tiket`} numeric />
+            {seats.length > 0 && <Row label="Nomor bangku" value={seats.join(", ")} numeric />}
+            {adminFee > 0 && <Row label="Subtotal tiket" value={formatIDR(ticketSubtotal)} numeric />}
+            {adminFee > 0 && <Row label="Biaya admin" value={formatIDR(adminFee)} numeric />}
+            <Row label="Total bayar" value={formatIDR(order.total)} numeric />
+            <Row label="Kode pesanan" value={order.id} numeric />
             <Row label="Atas nama" value={order.buyerName} />
             {order.paymentMethod && hasTicket && <Row label="Metode bayar" value={order.paymentMethod} />}
           </div>
@@ -239,56 +261,63 @@ function TicketBody() {
         {order.status === "paid" && !showRefundForm && (
           <button
             onClick={() => setShowRefundForm(true)}
-            className="mt-4 w-full rounded-md border border-line px-4 py-2.5 text-sm text-silver hover:border-red hover:text-red"
+            className="mt-4 w-full rounded-lg border border-line bg-panel px-4 py-2.5 text-sm font-medium text-silver transition-colors hover:border-red/50 hover:text-red"
           >
             Ajukan refund
           </button>
         )}
 
         {order.status === "refund_requested" && (
-          <p className="mt-4 rounded-md border border-line bg-panel px-4 py-3 text-sm text-silver-dim">
+          <p className="mt-4 rounded-xl border border-line bg-panel px-4 py-3 text-sm text-silver-dim">
             Permintaan refund kamu sedang ditinjau tim kami.
           </p>
         )}
         {order.status === "refunded" && (
-          <p className="mt-4 rounded-md border border-line bg-panel px-4 py-3 text-sm text-gold">
+          <p className="mt-4 rounded-xl border border-gold/30 bg-gold/10 px-4 py-3 text-sm font-medium text-gold-text">
             Refund untuk pesanan ini sudah selesai diproses.
           </p>
         )}
 
         {showRefundForm && (
-          <form onSubmit={submitRefund} className="mt-4 space-y-3 rounded-md border border-line bg-panel p-4">
+          <form onSubmit={submitRefund} className="mt-4 space-y-3 rounded-xl border border-line bg-panel p-5">
             <label className="block">
-              <span className="mb-1.5 block text-sm text-silver">Alasan refund</span>
+              <span className="mb-1.5 block text-sm font-medium text-paper">Alasan refund</span>
               <textarea
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 rows={3}
                 placeholder="Ceritakan alasan kamu mengajukan refund"
-                className="w-full rounded-md border border-line bg-panel-raised px-3 py-2 text-sm text-paper placeholder:text-silver-dim focus:border-gold focus:outline-none"
+                className="w-full rounded-lg border border-line bg-ink px-3 py-2 text-sm text-paper placeholder:text-silver-dim focus:border-gold focus:outline-none"
               />
             </label>
-            <div className="flex gap-2">
-              <button type="submit" className="rounded-md bg-gold px-4 py-2 text-sm font-medium text-ink hover:opacity-90">
+            <div className="flex items-center gap-3">
+              <button
+                type="submit"
+                className="rounded-lg bg-gold px-4 py-2 text-sm font-semibold text-on-gold hover:opacity-90"
+              >
                 Kirim permintaan
               </button>
-              <button type="button" onClick={() => setShowRefundForm(false)} className="text-sm text-silver-dim hover:text-silver">
+              <button
+                type="button"
+                onClick={() => setShowRefundForm(false)}
+                className="text-sm text-silver-dim hover:text-paper"
+              >
                 Batal
               </button>
             </div>
             {error && <p className="text-sm text-red">{error}</p>}
           </form>
         )}
-      </div>
+      </main>
     </div>
   );
 }
 
-function Row({ label, value }) {
+function Row({ label, value, numeric = false }) {
   return (
-    <div className="flex items-center justify-between">
+    <div className="flex items-center justify-between gap-4">
       <span className="text-silver-dim">{label}</span>
-      <span className="text-paper">{value}</span>
+      <span className={`font-medium text-paper ${numeric ? "tabular-nums" : ""}`}>{value ?? "—"}</span>
     </div>
   );
 }

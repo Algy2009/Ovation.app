@@ -68,7 +68,7 @@ export default function CategoryForm({ initial, onSubmit, onCancel, submitLabel 
         <button
           type="submit"
           disabled={submitting}
-          className="rounded-md bg-gold px-3 py-2 text-sm font-medium text-ink transition-opacity hover:opacity-90 disabled:opacity-60"
+          className="rounded-md bg-gold px-3 py-2 text-sm font-medium text-on-gold transition-opacity hover:opacity-90 disabled:opacity-60"
         >
           {submitting ? "Menyimpan…" : submitLabel}
         </button>

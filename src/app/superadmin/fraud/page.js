@@ -60,7 +60,7 @@ export default function FraudPage() {
                       </button>
                       <button
                         onClick={() => clearFlag(o.id).catch((err) => alert(err.message))}
-                        className="flex items-center gap-1.5 text-xs text-silver-dim hover:text-gold"
+                        className="flex items-center gap-1.5 text-xs text-silver-dim hover:text-gold-text"
                       >
                         <CheckCircle2 size={13} /> Ini transaksi wajar
                       </button>

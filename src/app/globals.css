@@ -5,38 +5,87 @@
 @import "@fontsource/inter/600.css";
 @import "@fontsource/inter/700.css";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  --bg: #0b0b0e;
+  color-scheme: light;
+  --surface-ink: #f8f9fa;
+  --surface-panel: #ffffff;
+  --surface-panel-raised: #f1f3f5;
+  --border-line: #e4e4e7;
+  --text-paper: #18181b;
+  --text-silver: #52525b;
+  --text-silver-dim: #71717a;
+  --brand-gold: #e4a92c;
+  --brand-gold-dim: #6b551c;
+  --brand-gold-text: #6b551c;
+  --brand-on-gold: #18181b;
+  --brand-red: #e0523f;
+}
+
+.dark {
+  color-scheme: dark;
+  --surface-ink: #0e1013;
+  --surface-panel: #16191e;
+  --surface-panel-raised: #1f232a;
+  --border-line: rgba(255, 255, 255, 0.08);
+  --text-paper: #f4f4f5;
+  --text-silver: #a1a1aa;
+  --text-silver-dim: #71717a;
+  --brand-gold: #e4a92c;
+  --brand-gold-dim: #6b551c;
+  --brand-gold-text: #e4a92c;
+  --brand-on-gold: #18181b;
+  --brand-red: #e0523f;
 }
 
 @theme inline {
-  --color-ink: #0b0b0e;
-  --color-panel: #141419;
-  --color-panel-raised: #1b1b22;
-  --color-line: #2a2a33;
-  --color-silver: #c9cdd3;
-  --color-silver-dim: #74777f;
-  --color-paper: #f3f2ee;
+  --color-ink: var(--surface-ink);
+  --color-panel: var(--surface-panel);
+  --color-panel-raised: var(--surface-panel-raised);
+  --color-line: var(--border-line);
+  --color-silver: var(--text-silver);
+  --color-silver-dim: var(--text-silver-dim);
+  --color-paper: var(--text-paper);
   --color-gold: #e4a92c;
   --color-gold-dim: #6b551c;
+  --color-gold-text: var(--brand-gold-text);
+  --color-on-gold: var(--brand-on-gold);
   --color-red: #e0523f;
   --font-display: "Archivo Black", "Arial Black", sans-serif;
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 
+html {
+  background-color: var(--surface-ink);
+}
+
 body {
-  background: var(--color-ink);
-  color: var(--color-paper);
+  background-color: var(--surface-ink);
+  color: var(--text-paper);
   font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 150ms ease, color 150ms ease;
 }
 
 ::selection {
-  background: var(--color-gold);
-  color: var(--color-ink);
+  background: var(--brand-gold);
+  color: var(--brand-on-gold);
 }
 
-/* thin scrollbar to match the console aesthetic */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Consistent accessible focus ring */
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--brand-gold) 70%, transparent);
+  outline-offset: 2px;
+}
+
+/* Thin scrollbar matched to active theme */
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--color-line) transparent;
+  scrollbar-color: var(--border-line) transparent;
 }

@@ -10,11 +10,11 @@ export default function QuotaBar({ sold, quota, className = "" }) {
           style={{ width: `${pct}%` }}
         />
       </div>
-      <div className="mt-1.5 flex items-center justify-between text-xs text-silver-dim">
+      <div className="tabular-nums mt-1.5 flex items-center justify-between text-xs text-silver-dim">
         <span>
           {sold.toLocaleString("id-ID")} / {quota.toLocaleString("id-ID")} terjual
         </span>
-        <span className={soldOut ? "text-red" : "text-silver"}>
+        <span className={`font-medium ${soldOut ? "text-red" : "text-silver"}`}>
           {soldOut ? "Habis" : `${pct}%`}
         </span>
       </div>

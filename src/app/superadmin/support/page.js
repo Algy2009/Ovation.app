@@ -69,7 +69,7 @@ export default function SupportPage() {
                 {active.status === "open" && (
                   <button
                     onClick={() => closeTicket(active.id).catch((err) => alert(err.message))}
-                    className="rounded-md border border-line px-3 py-1.5 text-xs text-silver-dim hover:border-gold hover:text-gold"
+                    className="rounded-md border border-line px-3 py-1.5 text-xs text-silver-dim hover:border-gold hover:text-gold-text"
                   >
                     Tandai selesai
                   </button>
@@ -81,11 +81,11 @@ export default function SupportPage() {
                   <div key={i} className={`flex ${m.from === "admin" ? "justify-end" : "justify-start"}`}>
                     <div
                       className={`max-w-[75%] rounded-lg px-3.5 py-2.5 text-sm ${
-                        m.from === "admin" ? "bg-gold text-ink" : "bg-panel-raised text-paper"
+                        m.from === "admin" ? "bg-gold text-on-gold" : "bg-panel-raised text-paper"
                       }`}
                     >
                       <p>{m.text}</p>
-                      <p className={`mt-1 text-[10px] ${m.from === "admin" ? "text-ink/60" : "text-silver-dim"}`}>
+                      <p className={`mt-1 text-[10px] ${m.from === "admin" ? "text-on-gold/70" : "text-silver-dim"}`}>
                         {timeAgo(m.at)}
                       </p>
                     </div>
@@ -102,7 +102,7 @@ export default function SupportPage() {
                     placeholder="Tulis balasan…"
                     className="flex-1 rounded-md border border-line bg-panel-raised px-3 py-2 text-sm text-paper placeholder:text-silver-dim focus:border-gold focus:outline-none"
                   />
-                  <button onClick={send} className="rounded-md bg-gold p-2.5 text-ink hover:opacity-90" aria-label="Kirim">
+                  <button onClick={send} className="rounded-md bg-gold p-2.5 text-on-gold hover:opacity-90" aria-label="Kirim">
                     <Send size={15} />
                   </button>
                 </div>

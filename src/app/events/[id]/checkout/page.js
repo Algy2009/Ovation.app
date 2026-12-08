@@ -1,14 +1,16 @@
 "use client";
 
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useData } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { formatDate, formatIDR } from "@/lib/format";
+import { calculateAdminFee } from "@/lib/fees";
 import PublicHeader from "@/components/PublicHeader";
 import RequireRole from "@/components/RequireRole";
-import { ArrowLeft, Minus, Plus, CreditCard } from "lucide-react";
+import SeatPicker from "@/components/SeatPicker";
+import { ArrowLeft, Minus, Plus, CreditCard, Check, ShieldCheck, Armchair } from "lucide-react";
 
 function CheckoutBody() {
   const { id } = useParams();
@@ -21,16 +23,47 @@ function CheckoutBody() {
   const initialCategoryId = params.get("category") || event?.categories[0]?.id;
   const [categoryId, setCategoryId] = useState(initialCategoryId);
   const [qty, setQty] = useState(1);
+  const [selectedSeats, setSelectedSeats] = useState([]);
+  const [takenSeats, setTakenSeats] = useState([]);
+  const [loadingSeats, setLoadingSeats] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState("");
 
   const category = useMemo(() => event?.categories.find((c) => c.id === categoryId), [event, categoryId]);
 
+  // Keep categoryId synced if event finishes loading after initial mount.
+  useEffect(() => {
+    if (!categoryId && event?.categories[0]?.id) {
+      setCategoryId(params.get("category") || event.categories[0].id);
+    }
+  }, [categoryId, event, params]);
+
+  // Fetch taken seats for the active category.
+  useEffect(() => {
+    if (!event?.id || !categoryId) return;
+    let active = true;
+    setLoadingSeats(true);
+    fetch(`/api/events/${event.id}/seats?categoryId=${encodeURIComponent(categoryId)}`)
+      .then((r) => r.json())
+      .then((d) => {
+        if (active) setTakenSeats(Array.isArray(d.takenSeats) ? d.takenSeats : []);
+      })
+      .catch(() => {
+        if (active) setTakenSeats([]);
+      })
+      .finally(() => {
+        if (active) setLoadingSeats(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [event?.id, categoryId]);
+
   if (loading) {
     return (
       <div className="min-h-screen bg-ink text-paper">
         <PublicHeader />
-        <p className="p-10 text-silver-dim">Memuat data…</p>
+        <p className="p-10 text-sm text-silver-dim">Memuat data…</p>
       </div>
     );
   }
@@ -39,21 +72,43 @@ function CheckoutBody() {
     return (
       <div className="min-h-screen bg-ink text-paper">
         <PublicHeader />
-        <p className="p-10 text-silver-dim">Event tidak ditemukan.</p>
+        <p className="p-10 text-sm text-silver-dim">Event tidak ditemukan.</p>
       </div>
     );
   }
 
   const remaining = category ? category.quota - category.sold : 0;
   const maxQty = Math.max(0, Math.min(event.purchaseLimit, remaining));
-  const total = category ? category.price * qty : 0;
+  const subtotal = category ? category.price * qty : 0;
+  const adminFee = calculateAdminFee(subtotal);
+  const total = subtotal + adminFee;
+  const seatsReady = selectedSeats.length === qty;
+
+  function handleChangeQty(nextQty) {
+    setQty(nextQty);
+    setSelectedSeats((prev) => prev.slice(0, nextQty));
+  }
+
+  function handleToggleSeat(code) {
+    setError("");
+    setSelectedSeats((prev) => {
+      if (prev.includes(code)) return prev.filter((s) => s !== code);
+      if (prev.length >= qty) return prev;
+      return [...prev, code];
+    });
+  }
 
   async function handlePay() {
-    if (!category || qty < 1) return;
+    if (!category || qty < 1 || !seatsReady) return;
     setError("");
     setPlacing(true);
     try {
-      const orderId = await createOrder({ eventId: event.id, categoryId: category.id, qty });
+      const orderId = await createOrder({
+        eventId: event.id,
+        categoryId: category.id,
+        qty,
+        seats: selectedSeats,
+      });
       router.push(`/account/tickets/${orderId}`);
     } catch (err) {
       setError(err.message);
@@ -64,93 +119,213 @@ function CheckoutBody() {
   return (
     <div className="min-h-screen bg-ink text-paper">
       <PublicHeader />
-      <div className="mx-auto max-w-2xl px-6 py-8">
-        <Link href={`/events/${event.id}`} className="flex items-center gap-1 text-sm text-silver-dim hover:text-silver">
-          <ArrowLeft size={14} /> Kembali ke detail event
+
+      <main className="mx-auto max-w-5xl px-6 py-8 pb-16">
+        <Link
+          href={`/events/${event.id}`}
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-silver-dim transition-colors hover:text-paper"
+        >
+          <ArrowLeft size={15} /> Kembali ke detail event
         </Link>
 
-        <h1 className="mt-4 font-display text-3xl tracking-tight text-paper">Checkout</h1>
-        <p className="mt-1 text-sm text-silver-dim">
-          {event.name} · {event.venue}, {event.city} · {formatDate(event.date)}
-        </p>
-
-        <div className="mt-8 rounded-lg border border-line bg-panel p-5">
-          <p className="text-sm text-silver">Kategori tiket</p>
-          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {event.categories.map((c) => {
-              const left = c.quota - c.sold;
-              return (
-                <button
-                  key={c.id}
-                  disabled={left <= 0}
-                  onClick={() => {
-                    setCategoryId(c.id);
-                    setQty(1);
-                  }}
-                  className={`rounded-md border px-3.5 py-2.5 text-left text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-                    categoryId === c.id ? "border-gold bg-gold/10" : "border-line hover:border-silver-dim"
-                  }`}
-                >
-                  <p className="text-paper">{c.name}</p>
-                  <p className="text-xs text-silver-dim">{formatIDR(c.price)} · sisa {left}</p>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="mt-5 flex items-center justify-between border-t border-line pt-5">
-            <div>
-              <p className="text-sm text-silver">Jumlah tiket</p>
-              <p className="text-xs text-silver-dim">Maks. {event.purchaseLimit} tiket per transaksi</p>
-            </div>
-            <div className="flex items-center gap-3">
-              <button
-                onClick={() => setQty((q) => Math.max(1, q - 1))}
-                className="rounded-md border border-line p-2 text-silver hover:border-gold hover:text-gold"
-              >
-                <Minus size={14} />
-              </button>
-              <span className="w-6 text-center font-display text-lg text-paper">{qty}</span>
-              <button
-                onClick={() => setQty((q) => Math.min(maxQty, q + 1))}
-                disabled={qty >= maxQty}
-                className="rounded-md border border-line p-2 text-silver hover:border-gold hover:text-gold disabled:opacity-30"
-              >
-                <Plus size={14} />
-              </button>
-            </div>
-          </div>
+        <div className="mt-5 border-b border-line pb-6">
+          <h1 className="font-display text-3xl tracking-tight text-paper">Checkout</h1>
+          <p className="tabular-nums mt-1.5 text-sm text-silver-dim">
+            {event.name} · {event.venue}, {event.city} · {formatDate(event.date)}
+          </p>
         </div>
 
-        <div className="mt-6 rounded-lg border border-line bg-panel p-5">
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-silver">Pembeli</span>
-            <span className="text-paper">{session.name} · {session.email}</span>
+        <div className="mt-8 grid grid-cols-1 items-start gap-8 lg:grid-cols-[1fr_360px]">
+          <div className="space-y-6">
+            {/* Step 1: Category */}
+            <section className="rounded-xl border border-line bg-panel p-6">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-semibold text-paper">1. Pilih Kategori Tiket</h2>
+                <span className="text-xs text-silver-dim">Belum termasuk biaya admin</span>
+              </div>
+
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {event.categories.map((c) => {
+                  const left = c.quota - c.sold;
+                  const selected = categoryId === c.id;
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      disabled={left <= 0}
+                      onClick={() => {
+                        setCategoryId(c.id);
+                        setQty(1);
+                        setSelectedSeats([]);
+                      }}
+                      className={`relative rounded-xl border p-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                        selected
+                          ? "border-gold bg-gold/10"
+                          : "border-line bg-ink hover:border-silver-dim"
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-sm font-semibold text-paper">{c.name}</p>
+                        {selected && (
+                          <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-gold text-on-gold">
+                            <Check size={12} strokeWidth={2.5} />
+                          </span>
+                        )}
+                      </div>
+                      <p className="tabular-nums mt-2 text-base font-semibold text-paper">
+                        {formatIDR(c.price)}
+                      </p>
+                      <p className="tabular-nums mt-1 text-xs text-silver-dim">
+                        {left > 0 ? `Tersisa ${left.toLocaleString("id-ID")} tiket` : "Habis"}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* Step 2: Quantity */}
+            <section className="rounded-xl border border-line bg-panel p-6">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-sm font-semibold text-paper">2. Jumlah Tiket</h2>
+                  <p className="tabular-nums mt-1 text-xs text-silver-dim">
+                    Maksimal {event.purchaseLimit} tiket per transaksi
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => handleChangeQty(Math.max(1, qty - 1))}
+                    disabled={qty <= 1}
+                    aria-label="Kurangi jumlah tiket"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-ink text-paper transition-colors hover:border-gold disabled:cursor-not-allowed disabled:opacity-35"
+                  >
+                    <Minus size={15} />
+                  </button>
+                  <span className="tabular-nums w-8 text-center font-display text-xl text-paper">
+                    {qty}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleChangeQty(Math.min(maxQty, qty + 1))}
+                    disabled={qty >= maxQty}
+                    aria-label="Tambah jumlah tiket"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-ink text-paper transition-colors hover:border-gold disabled:cursor-not-allowed disabled:opacity-35"
+                  >
+                    <Plus size={15} />
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            {/* Step 3: Venue Seat Selection */}
+            {category && (
+              <section className="rounded-xl border border-line bg-panel p-6">
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="flex items-center gap-2 text-sm font-semibold text-paper">
+                      <Armchair size={16} className="text-gold-text" />
+                      3. Pilih Bangku Venue ({category.name})
+                    </h2>
+                    <p className="mt-1 text-xs text-silver-dim">
+                      {event.venue} · Klik bangku yang tersedia sesuai jumlah tiket.
+                    </p>
+                  </div>
+                  <span
+                    className={`tabular-nums rounded-full px-2.5 py-1 text-xs font-medium ${
+                      seatsReady
+                        ? "border border-gold/40 bg-gold/15 text-gold-text"
+                        : "bg-panel-raised text-silver-dim"
+                    }`}
+                  >
+                    {selectedSeats.length} / {qty} dipilih
+                  </span>
+                </div>
+
+                <SeatPicker
+                  quota={category.quota}
+                  takenSeats={takenSeats}
+                  selectedSeats={selectedSeats}
+                  maxSelect={qty}
+                  loading={loadingSeats}
+                  onToggle={handleToggleSeat}
+                />
+              </section>
+            )}
           </div>
-          <div className="mt-3 flex items-center justify-between text-sm">
-            <span className="text-silver">{category?.name} × {qty}</span>
-            <span className="text-paper">{formatIDR(total)}</span>
-          </div>
-          <div className="mt-3 flex items-center justify-between border-t border-line pt-3 text-sm">
-            <span className="font-medium text-paper">Total bayar</span>
-            <span className="font-display text-xl text-gold">{formatIDR(total)}</span>
-          </div>
+
+          {/* Sticky Order Summary */}
+          <aside className="rounded-xl border border-line bg-panel p-6 lg:sticky lg:top-24">
+            <h2 className="font-display text-lg tracking-tight text-paper">Ringkasan Pesanan</h2>
+
+            <div className="mt-5 space-y-3 text-sm">
+              <div className="flex items-start justify-between gap-3">
+                <span className="text-silver-dim">Pembeli</span>
+                <span className="text-right font-medium text-paper">
+                  {session.name}
+                  <span className="block text-xs font-normal text-silver-dim">{session.email}</span>
+                </span>
+              </div>
+
+              <div className="flex items-start justify-between gap-3 border-t border-line pt-3">
+                <span className="text-silver-dim">Nomor bangku</span>
+                <span className="tabular-nums text-right font-medium text-paper">
+                  {selectedSeats.length > 0 ? selectedSeats.join(", ") : "Belum dipilih"}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
+                <span className="text-silver">
+                  {category?.name} <span className="tabular-nums text-silver-dim">× {qty}</span>
+                </span>
+                <span className="tabular-nums font-medium text-paper">{formatIDR(subtotal)}</span>
+              </div>
+
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-silver-dim">Biaya admin (5%)</span>
+                <span className="tabular-nums font-medium text-paper">{formatIDR(adminFee)}</span>
+              </div>
+
+              <div className="flex items-baseline justify-between border-t border-line pt-4">
+                <span className="font-semibold text-paper">Total bayar</span>
+                <span className="tabular-nums font-display text-2xl text-gold-text">
+                  {formatIDR(total)}
+                </span>
+              </div>
+            </div>
+
+            <div className="mt-5 flex items-start gap-2 rounded-lg border border-line bg-ink px-3.5 py-3 text-xs leading-relaxed text-silver-dim">
+              <ShieldCheck size={15} className="mt-0.5 shrink-0 text-gold-text" />
+              <span>
+                Bangku & tiket ditahan selama 15 menit. Selesaikan pembayaran di langkah berikutnya, atau pesanan dibatalkan otomatis.
+              </span>
+            </div>
+
+            {!seatsReady && (
+              <p className="mt-4 text-center text-xs font-medium text-gold-text">
+                Pilih {qty - selectedSeats.length} bangku lagi untuk melanjutkan pembayaran.
+              </p>
+            )}
+
+            {error && (
+              <p className="mt-4 rounded-lg border border-red/30 bg-red/10 px-3.5 py-2.5 text-sm text-red">
+                {error}
+              </p>
+            )}
+
+            <button
+              onClick={handlePay}
+              disabled={!category || qty < 1 || !seatsReady || placing}
+              className="tabular-nums mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-gold py-3 text-sm font-semibold text-on-gold transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <CreditCard size={16} />
+              {placing ? "Memproses…" : `Lanjut bayar · ${formatIDR(total)}`}
+            </button>
+          </aside>
         </div>
-
-        <p className="mt-6 text-xs text-silver-dim">
-          Tiket ditahan untukmu selama 15 menit. Selesaikan pembayaran di langkah berikutnya, atau pesanan otomatis dibatalkan.
-        </p>
-
-        {error && <p className="mt-4 text-sm text-red">{error}</p>}
-
-        <button
-          onClick={handlePay}
-          disabled={!category || qty < 1 || placing}
-          className="mt-6 flex w-full items-center justify-center gap-2 rounded-md bg-gold py-3 text-sm font-medium text-ink transition-opacity hover:opacity-90 disabled:opacity-50"
-        >
-          <CreditCard size={16} /> Lanjut ke pembayaran · {formatIDR(total)}
-        </button>
-      </div>
+      </main>
     </div>
   );
 }

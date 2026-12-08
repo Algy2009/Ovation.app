@@ -127,7 +127,7 @@ export default function NewEventPage() {
         {error && <p className="text-sm text-red">{error}</p>}
 
         <div className="flex items-center gap-3 pt-2">
-          <button type="submit" className="rounded-md bg-gold px-5 py-2.5 text-sm font-medium text-ink transition-opacity hover:opacity-90">
+          <button type="submit" className="rounded-md bg-gold px-5 py-2.5 text-sm font-medium text-on-gold transition-opacity hover:opacity-90">
             Simpan event
           </button>
           <Link href="/admin/events" className="text-sm text-silver-dim hover:text-silver">

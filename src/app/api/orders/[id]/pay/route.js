@@ -33,16 +33,28 @@ export async function POST(req, { params }) {
     1,
     Math.ceil((new Date(order.paymentExpiresAt).getTime() - Date.now()) / 60000)
   );
+  const adminFee = order.adminFee ?? 0;
+  const unitPrice = category?.price ?? Math.round((order.total - adminFee) / order.qty);
+  const itemDetails = [
+    {
+      id: category?.id ?? order.categoryId,
+      price: unitPrice,
+      quantity: order.qty,
+      name: `${event?.name ?? "Tiket"} - ${category?.name ?? ""}`.slice(0, 50),
+    },
+  ];
+  if (adminFee > 0) {
+    itemDetails.push({
+      id: "ADMIN_FEE",
+      price: adminFee,
+      quantity: 1,
+      name: "Biaya Admin & Layanan",
+    });
+  }
+
   const payload = {
     transaction_details: { order_id: order.id, gross_amount: order.total },
-    item_details: [
-      {
-        id: category?.id ?? order.categoryId,
-        price: category?.price ?? Math.round(order.total / order.qty),
-        quantity: order.qty,
-        name: `${event?.name ?? "Tiket"} - ${category?.name ?? ""}`.slice(0, 50),
-      },
-    ],
+    item_details: itemDetails,
     customer_details: { first_name: order.buyerName, email: order.buyerEmail },
     expiry: { unit: "minutes", duration: Math.min(remainingMin, PAYMENT_WINDOW_MIN) },
     callbacks: { finish: `${origin}/account/tickets/${order.id}` },

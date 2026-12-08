@@ -154,10 +154,10 @@ export function DataProvider({ children }) {
       getOrder(id) {
         return orders.find((o) => o.id === id) ?? null;
       },
-      async createOrder({ eventId, categoryId, qty }) {
+      async createOrder({ eventId, categoryId, qty, seats }) {
         const { id } = await api("/api/orders", {
           method: "POST",
-          body: JSON.stringify({ eventId, categoryId, qty }),
+          body: JSON.stringify({ eventId, categoryId, qty, seats }),
         });
         await Promise.all([refreshEvents(), refreshOrders(), refreshNotifications()]);
         return id;

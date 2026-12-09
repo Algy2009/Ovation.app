@@ -50,6 +50,7 @@ export async function POST(req) {
     organizerId: body.organizerId ?? null,
     highDemand: !!body.highDemand,
     purchaseLimit: Number(body.purchaseLimit) || 4,
+    presaleStartAt: body.presaleStartAt || null,
     description: body.description ?? "",
     poster: body.poster ?? null,
   });

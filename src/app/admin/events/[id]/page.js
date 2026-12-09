@@ -20,6 +20,9 @@ export default function EventDetailPage() {
   const [addingCategory, setAddingCategory] = useState(false);
   const [editingCategoryId, setEditingCategoryId] = useState(null);
   const [editingEvent, setEditingEvent] = useState(false);
+  const [cancellingEvent, setCancellingEvent] = useState(false);
+  const [cancelReason, setCancelReason] = useState("");
+  const [cancelBusy, setCancelBusy] = useState(false);
   const [form, setForm] = useState(null);
   const [error, setError] = useState("");
 
@@ -66,6 +69,29 @@ export default function EventDetailPage() {
       await updateEvent(event.id, { status: event.status === "published" ? "draft" : "published" });
     } catch (err) {
       alert(err.message);
+    }
+  }
+
+  async function handleCancelConcert(e) {
+    e.preventDefault();
+    setCancelBusy(true);
+    try {
+      const res = await fetch(`/api/events/${event.id}/cancel`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: cancelReason.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Gagal membatalkan konser.");
+      setCancellingEvent(false);
+      alert(
+        `Konser ditandai gagal tayang. ${data.affectedPaidOrders ?? 0} pesanan lunas otomatis di-refund penuh dan ${data.cancelledPendingOrders ?? 0} pesanan pending dibatalkan.`
+      );
+      window.location.reload();
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setCancelBusy(false);
     }
   }
 
@@ -136,8 +162,20 @@ export default function EventDetailPage() {
               <div>
                 <div className="flex items-center gap-2">
                   <h1 className="font-display text-3xl tracking-tight text-paper">{event.name}</h1>
-                  <span className={`rounded-full px-2 py-0.5 text-[11px] ${event.status === "published" ? "bg-gold/15 text-gold-text" : "bg-silver-dim/15 text-silver-dim"}`}>
-                    {event.status === "published" ? "Tayang" : "Draf"}
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[11px] ${
+                      event.status === "published"
+                        ? "bg-gold/15 text-gold-text"
+                        : event.status === "cancelled"
+                          ? "bg-red/15 text-red"
+                          : "bg-silver-dim/15 text-silver-dim"
+                    }`}
+                  >
+                    {event.status === "published"
+                      ? "Tayang"
+                      : event.status === "cancelled"
+                        ? "Gagal Tayang (Dibatalkan)"
+                        : "Draf"}
                   </span>
                   {event.highDemand && (
                     <span className="rounded-full bg-red/15 px-2 py-0.5 text-[11px] text-red">Antrian virtual aktif</span>
@@ -147,6 +185,11 @@ export default function EventDetailPage() {
                   {event.venue}, {event.city} · {formatDate(event.date)}{event.time ? `, ${event.time}` : ""} · {event.genre}
                 </p>
                 <p className="mt-1 text-xs text-silver-dim">Batas pembelian: {event.purchaseLimit} tiket / transaksi</p>
+                {event.status === "cancelled" && event.cancelReason && (
+                  <p className="mt-2 rounded-md border border-red/30 bg-red/10 px-3 py-2 text-xs text-red">
+                    Alasan pembatalan: {event.cancelReason}
+                  </p>
+                )}
                 {event.description && <p className="mt-3 max-w-xl text-sm text-silver">{event.description}</p>}
               </div>
 
@@ -154,12 +197,22 @@ export default function EventDetailPage() {
                 <button onClick={startEdit} className="flex items-center gap-1.5 rounded-md border border-line px-3 py-2 text-sm text-silver hover:border-gold hover:text-gold-text">
                   <Pencil size={14} /> Edit
                 </button>
-                <button
-                  onClick={toggleStatus}
-                  className="rounded-md border border-line px-3 py-2 text-sm text-silver hover:border-gold hover:text-gold-text"
-                >
-                  {event.status === "published" ? "Jadikan draf" : "Tayangkan"}
-                </button>
+                {event.status !== "cancelled" && (
+                  <>
+                    <button
+                      onClick={toggleStatus}
+                      className="rounded-md border border-line px-3 py-2 text-sm text-silver hover:border-gold hover:text-gold-text"
+                    >
+                      {event.status === "published" ? "Jadikan draf" : "Tayangkan"}
+                    </button>
+                    <button
+                      onClick={() => setCancellingEvent((v) => !v)}
+                      className="rounded-md border border-red/40 px-3 py-2 text-xs font-medium text-red hover:bg-red/10"
+                    >
+                      Batalkan Konser (Gagal Tayang)
+                    </button>
+                  </>
+                )}
                 <button onClick={handleDeleteEvent} className="flex items-center gap-1 text-xs text-silver-dim hover:text-red">
                   <Trash2 size={12} /> Hapus event
                 </button>
@@ -167,6 +220,38 @@ export default function EventDetailPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {cancellingEvent && (
+        <form onSubmit={handleCancelConcert} className="mt-6 rounded-xl border border-red/40 bg-panel p-5">
+          <p className="text-sm font-semibold text-red">Konfirmasi Konser Gagal Tayang</p>
+          <p className="mt-1 text-xs text-silver-dim">
+            Semua pesanan lunas akan otomatis ditandai refund penuh dan seluruh pembeli mendapat notifikasi.
+          </p>
+          <textarea
+            value={cancelReason}
+            onChange={(e) => setCancelReason(e.target.value)}
+            rows={2}
+            placeholder="Alasan pembatalan, cth. Force majeure / masalah teknis venue"
+            className={`${inputClass} mt-3`}
+          />
+          <div className="mt-3 flex items-center gap-3">
+            <button
+              type="submit"
+              disabled={cancelBusy}
+              className="rounded-md bg-red px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+            >
+              {cancelBusy ? "Memproses…" : "Konfirmasi Batalkan Konser"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setCancellingEvent(false)}
+              className="text-xs text-silver-dim hover:text-paper"
+            >
+              Batal
+            </button>
+          </div>
+        </form>
       )}
 
       <div className="mt-8 grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-line bg-line">

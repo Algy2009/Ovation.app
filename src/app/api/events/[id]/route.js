@@ -27,7 +27,7 @@ export async function PATCH(req, { params }) {
   const patch = {};
   for (const key of [
     "name", "venue", "city", "date", "time", "genre", "status",
-    "description", "poster", "highDemand", "purchaseLimit",
+    "description", "poster", "highDemand", "purchaseLimit", "presaleStartAt",
   ]) {
     if (key in body) patch[key] = body[key];
   }

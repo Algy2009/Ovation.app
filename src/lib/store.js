@@ -182,9 +182,13 @@ export function DataProvider({ children }) {
         await api(`/api/orders/${orderId}/refund`, { method: "POST", body: JSON.stringify({ reason }) });
         await refreshOrders();
       },
-      async approveRefund(refundId) {
-        await api(`/api/refunds/${refundId}`, { method: "PATCH", body: JSON.stringify({ status: "approved" }) });
-        await Promise.all([refreshRefunds(), refreshOrders()]);
+      async approveRefund(refundId, opts = {}) {
+        const res = await api(`/api/refunds/${refundId}`, {
+          method: "PATCH",
+          body: JSON.stringify({ status: "approved", ...opts }),
+        });
+        await Promise.all([refreshRefunds(), refreshOrders(), refreshEvents()]);
+        return res;
       },
       async rejectRefund(refundId) {
         await api(`/api/refunds/${refundId}`, { method: "PATCH", body: JSON.stringify({ status: "rejected" }) });

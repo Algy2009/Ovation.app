@@ -16,7 +16,7 @@ export default function RootLayout({ children }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="min-h-screen bg-ink text-paper antialiased">
+      <body suppressHydrationWarning className="min-h-screen bg-ink text-paper antialiased">
         <ThemeProvider>
           <SessionProviderClient>
             <DataProvider>{children}</DataProvider>

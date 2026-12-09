@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useData } from "@/lib/store";
@@ -7,13 +8,32 @@ import { useAuth } from "@/lib/auth";
 import { formatDate, formatIDR } from "@/lib/format";
 import PublicHeader from "@/components/PublicHeader";
 import EventPoster from "@/components/EventPoster";
-import { ArrowLeft, Heart, MapPin, CalendarDays, Users, Clock } from "lucide-react";
+import { ArrowLeft, Heart, MapPin, CalendarDays, Users, Clock, Crown } from "lucide-react";
+
+function isPresaleWindow(presaleStartAt) {
+  if (!presaleStartAt) return false;
+  const start = new Date(presaleStartAt).getTime();
+  if (Number.isNaN(start)) return false;
+  const now = Date.now();
+  return now >= start && now < start + 24 * 60 * 60 * 1000;
+}
 
 export default function EventDetailPage() {
   const { id } = useParams();
   const router = useRouter();
   const { getEvent, isWishlisted, toggleWishlist, loading } = useData();
   const { session } = useAuth();
+  const [isVip, setIsVip] = useState(false);
+
+  useEffect(() => {
+    if (session?.role !== "customer") return;
+    fetch("/api/subscriptions/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d) setIsVip(Boolean(d.isVip));
+      })
+      .catch(() => {});
+  }, [session?.role]);
 
   if (loading) {
     return (
@@ -46,6 +66,7 @@ export default function EventDetailPage() {
   }
 
   const wished = session?.role === "customer" && isWishlisted(session.email, event.id);
+  const presaleLocked = isPresaleWindow(event.presaleStartAt) && !isVip;
 
   function handleWishlist() {
     if (!session || session.role !== "customer") {
@@ -164,6 +185,23 @@ export default function EventDetailPage() {
               </div>
             )}
 
+            {presaleLocked && (
+              <div className="mt-3 rounded-xl border border-gold/40 bg-gold/10 p-3.5 text-xs">
+                <p className="flex items-center gap-1.5 font-semibold text-gold-text">
+                  <Crown size={14} /> Akses Awal Khusus VIP Pass
+                </p>
+                <p className="mt-1 text-silver">
+                  Event ini sedang dalam masa Pre-Sale khusus member VIP Pass.
+                </p>
+                <Link
+                  href="/vip-pass"
+                  className="mt-2.5 inline-block rounded-lg bg-gold px-3 py-1.5 text-xs font-semibold text-on-gold hover:opacity-90"
+                >
+                  Aktifkan VIP Pass
+                </Link>
+              </div>
+            )}
+
             <div className="mt-5 space-y-3">
               {event.categories.map((c) => {
                 const remaining = c.quota - c.sold;
@@ -199,11 +237,11 @@ export default function EventDetailPage() {
                     </div>
 
                     <button
-                      disabled={soldOut}
+                      disabled={soldOut || presaleLocked}
                       onClick={() => handleBuy(c.id)}
                       className="mt-4 w-full rounded-lg bg-gold py-2.5 text-sm font-semibold text-on-gold transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:bg-panel-raised disabled:text-silver-dim"
                     >
-                      {soldOut ? "Tiket habis" : "Pilih & Beli Tiket"}
+                      {soldOut ? "Tiket habis" : presaleLocked ? "Khusus VIP Pre-Sale" : "Pilih & Beli Tiket"}
                     </button>
                   </div>
                 );

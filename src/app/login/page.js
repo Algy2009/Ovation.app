@@ -117,6 +117,12 @@ function LoginForm() {
             Daftar sebagai customer
           </Link>
         </p>
+        <p className="mt-1.5 text-center text-xs text-silver-dim">
+          Penyelenggara konser?{" "}
+          <Link href="/register-eo" className="font-medium text-gold-text hover:opacity-80">
+            Daftar sebagai Event Organizer
+          </Link>
+        </p>
         <Link href="/" className="mt-2 block text-center text-sm text-silver-dim hover:text-paper">
           Kembali ke beranda
         </Link>

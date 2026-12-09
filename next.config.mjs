@@ -1,6 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  /* config options here */
+  allowedDevOrigins: ["yelp-grain-attic.ngrok-free.dev", "*.ngrok-free.dev"],
 };
 
 export default nextConfig;

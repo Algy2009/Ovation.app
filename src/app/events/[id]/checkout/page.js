@@ -10,7 +10,7 @@ import { calculateAdminFee } from "@/lib/fees";
 import PublicHeader from "@/components/PublicHeader";
 import RequireRole from "@/components/RequireRole";
 import SeatPicker from "@/components/SeatPicker";
-import { ArrowLeft, Minus, Plus, CreditCard, Check, ShieldCheck, Armchair } from "lucide-react";
+import { ArrowLeft, Minus, Plus, CreditCard, Check, ShieldCheck, Armchair, Crown } from "lucide-react";
 
 function CheckoutBody() {
   const { id } = useParams();
@@ -26,10 +26,21 @@ function CheckoutBody() {
   const [selectedSeats, setSelectedSeats] = useState([]);
   const [takenSeats, setTakenSeats] = useState([]);
   const [loadingSeats, setLoadingSeats] = useState(false);
+  const [isVip, setIsVip] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState("");
 
   const category = useMemo(() => event?.categories.find((c) => c.id === categoryId), [event, categoryId]);
+
+  useEffect(() => {
+    if (session?.role !== "customer") return;
+    fetch("/api/subscriptions/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d) setIsVip(Boolean(d.isVip));
+      })
+      .catch(() => {});
+  }, [session?.role]);
 
   // Keep categoryId synced if event finishes loading after initial mount.
   useEffect(() => {
@@ -78,9 +89,10 @@ function CheckoutBody() {
   }
 
   const remaining = category ? category.quota - category.sold : 0;
-  const maxQty = Math.max(0, Math.min(event.purchaseLimit, remaining));
+  const effectiveLimit = Math.min(event.purchaseLimit || 4, isVip ? 4 : 2);
+  const maxQty = Math.max(0, Math.min(effectiveLimit, remaining));
   const subtotal = category ? category.price * qty : 0;
-  const adminFee = calculateAdminFee(subtotal);
+  const adminFee = isVip ? 0 : calculateAdminFee(subtotal);
   const total = subtotal + adminFee;
   const seatsReady = selectedSeats.length === qty;
 
@@ -190,7 +202,7 @@ function CheckoutBody() {
                 <div>
                   <h2 className="text-sm font-semibold text-paper">2. Jumlah Tiket</h2>
                   <p className="tabular-nums mt-1 text-xs text-silver-dim">
-                    Maksimal {event.purchaseLimit} tiket per transaksi
+                    Maksimal {effectiveLimit} tiket per transaksi {isVip ? "(VIP Pass)" : "(Regular · maks 4 untuk VIP)"}
                   </p>
                 </div>
 
@@ -260,6 +272,13 @@ function CheckoutBody() {
           <aside className="rounded-xl border border-line bg-panel p-6 lg:sticky lg:top-24">
             <h2 className="font-display text-lg tracking-tight text-paper">Ringkasan Pesanan</h2>
 
+            {isVip && (
+              <div className="mt-3 flex items-center gap-2 rounded-lg border border-gold/40 bg-gold/15 px-3 py-2 text-xs font-semibold text-gold-text">
+                <Crown size={14} className="shrink-0" />
+                <span>VIP Pass Active — Gratis Biaya Admin</span>
+              </div>
+            )}
+
             <div className="mt-5 space-y-3 text-sm">
               <div className="flex items-start justify-between gap-3">
                 <span className="text-silver-dim">Pembeli</span>
@@ -284,8 +303,12 @@ function CheckoutBody() {
               </div>
 
               <div className="flex items-center justify-between gap-3">
-                <span className="text-silver-dim">Biaya admin (5%)</span>
-                <span className="tabular-nums font-medium text-paper">{formatIDR(adminFee)}</span>
+                <span className="text-silver-dim">
+                  {isVip ? "Biaya admin (VIP Pass)" : "Biaya admin (5%)"}
+                </span>
+                <span className={`tabular-nums font-medium ${isVip ? "text-gold-text" : "text-paper"}`}>
+                  {isVip ? "Rp 0 (Gratis)" : formatIDR(adminFee)}
+                </span>
               </div>
 
               <div className="flex items-baseline justify-between border-t border-line pt-4">

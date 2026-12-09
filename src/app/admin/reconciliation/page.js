@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useData } from "@/lib/store";
 import { formatIDR } from "@/lib/format";
 import { Download } from "lucide-react";
@@ -9,10 +9,12 @@ const PLATFORM_FEE_RATE = 0.05;
 
 export default function ReconciliationPage() {
   const { events, loading } = useData();
+  const [selectedEventId, setSelectedEventId] = useState("all");
 
   const rows = useMemo(() => {
     const list = [];
     for (const e of events) {
+      if (selectedEventId !== "all" && e.id !== selectedEventId) continue;
       for (const c of e.categories) {
         const gross = c.sold * c.price;
         const fee = Math.round(gross * PLATFORM_FEE_RATE);
@@ -28,7 +30,7 @@ export default function ReconciliationPage() {
       }
     }
     return list.filter((r) => r.sold > 0);
-  }, [events]);
+  }, [events, selectedEventId]);
 
   const totals = rows.reduce(
     (acc, r) => ({
@@ -63,12 +65,27 @@ export default function ReconciliationPage() {
             Potongan platform {Math.round(PLATFORM_FEE_RATE * 100)}% dari setiap kategori tiket terjual.
           </p>
         </div>
-        <button
-          onClick={exportCsv}
-          className="flex items-center gap-2 rounded-md border border-line px-3 py-2 text-sm text-silver hover:border-gold hover:text-gold-text"
-        >
-          <Download size={15} /> Ekspor CSV
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={selectedEventId}
+            onChange={(e) => setSelectedEventId(e.target.value)}
+            aria-label="Filter konser"
+            className="max-w-xs rounded-md border border-line bg-panel px-3 py-2 text-sm text-paper focus:border-gold focus:outline-none"
+          >
+            <option value="all">Semua konser</option>
+            {events.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.name}
+              </option>
+            ))}
+          </select>
+          <button
+            onClick={exportCsv}
+            className="flex items-center gap-2 rounded-md border border-line px-3 py-2 text-sm text-silver hover:border-gold hover:text-gold-text"
+          >
+            <Download size={15} /> Ekspor CSV
+          </button>
+        </div>
       </div>
 
       <div className="mt-8 grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-line bg-line">

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LogOut, Ticket, LayoutGrid } from "lucide-react";
+import { LogOut, Ticket, LayoutGrid, Crown } from "lucide-react";
 import Mark from "./Mark";
 import NotificationBell from "./NotificationBell";
 import ThemeToggle from "./ThemeToggle";
@@ -34,6 +34,17 @@ export default function PublicHeader() {
             }`}
           >
             Cari Event
+          </Link>
+          <Link
+            href="/vip-pass"
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition-colors ${
+              pathname === "/vip-pass"
+                ? "bg-gold/15 text-gold-text"
+                : "text-silver hover:bg-panel-raised hover:text-paper"
+            }`}
+          >
+            <Crown size={14} className="text-gold-text" />
+            VIP Pass
           </Link>
           <Link
             href="/help"

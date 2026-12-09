@@ -14,3 +14,6 @@ export const supportTickets = mod.supportTickets;
 export const supportMessages = mod.supportMessages;
 export const wishlist = mod.wishlist;
 export const notifications = mod.notifications;
+export const subscriptionPlans = mod.subscriptionPlans;
+export const userSubscriptions = mod.userSubscriptions;
+export const platformWithdrawals = mod.platformWithdrawals;

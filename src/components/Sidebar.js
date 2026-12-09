@@ -12,6 +12,10 @@ import {
   Headset,
   ShieldAlert,
   RotateCcw,
+  Receipt,
+  Crown,
+  ScanLine,
+  Landmark,
   LogOut,
   Globe,
 } from "lucide-react";
@@ -22,6 +26,9 @@ import { useAuth } from "@/lib/auth";
 const ADMIN_NAV = [
   { href: "/admin", label: "Ringkasan", icon: LayoutGrid, exact: true },
   { href: "/admin/events", label: "Event & Tiket", icon: Ticket },
+  { href: "/admin/checkin", label: "Scan Check-in", icon: ScanLine },
+  { href: "/admin/orders", label: "Riwayat Pemesanan", icon: Receipt },
+  { href: "/admin/subscriptions", label: "Langganan VIP", icon: Crown },
   { href: "/admin/analytics", label: "Analitik Penjualan", icon: LineChart },
   { href: "/admin/reconciliation", label: "Rekonsiliasi", icon: Wallet },
 ];
@@ -29,6 +36,9 @@ const ADMIN_NAV = [
 const SUPERADMIN_NAV = [
   { href: "/superadmin", label: "Ringkasan", icon: LayoutGrid, exact: true },
   { href: "/superadmin/organizers", label: "Event Organizer", icon: ShieldCheck },
+  { href: "/superadmin/orders", label: "Riwayat Pemesanan", icon: Receipt },
+  { href: "/superadmin/subscriptions", label: "Langganan VIP", icon: Crown },
+  { href: "/superadmin/withdrawals", label: "Penarikan Dana", icon: Landmark },
   { href: "/superadmin/support", label: "Customer Service", icon: Headset },
   { href: "/superadmin/fraud", label: "Anti Calo & Fraud", icon: ShieldAlert },
   { href: "/superadmin/refunds", label: "Refund & Komplain", icon: RotateCcw },
@@ -112,7 +122,7 @@ export default function Sidebar({ section = "admin" }) {
         <p className="mt-0.5 truncate text-xs text-silver-dim">{session?.email ?? ""}</p>
         <button
           onClick={handleLogout}
-          className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-silver-dim transition-colors hover:text-red"
+          className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-line bg-ink py-2 text-xs font-medium text-silver transition-colors hover:border-red/50 hover:bg-red/10 hover:text-red"
         >
           <LogOut size={13} /> Keluar
         </button>

@@ -30,6 +30,8 @@ export const events = sqliteTable("events", {
   organizerId: text("organizer_id"),
   highDemand: integer("high_demand", { mode: "boolean" }).notNull().default(false),
   purchaseLimit: integer("purchase_limit").notNull().default(4),
+  presaleStartAt: text("presale_start_at"),
+  cancelReason: text("cancel_reason"),
   description: text("description"),
   poster: text("poster"),
 });
@@ -60,12 +62,16 @@ export const orders = sqliteTable("orders", {
   paymentExpiresAt: text("payment_expires_at"),
   paymentMethod: text("payment_method"),
   paymentRef: text("payment_ref"),
+  checkedInAt: text("checked_in_at"),
+  isVipMember: integer("is_vip_member", { mode: "boolean" }).notNull().default(false),
 });
 
 export const refundRequests = sqliteTable("refund_requests", {
   id: text("id").primaryKey(),
   orderId: text("order_id").notNull(),
   reason: text("reason").notNull(),
+  refundType: text("refund_type").notNull().default("full"), // full | partial
+  refundAmount: integer("refund_amount"),
   status: text("status").notNull().default("pending"), // pending | approved | rejected
   createdAt: text("created_at").notNull(),
 });
@@ -98,5 +104,41 @@ export const notifications = sqliteTable("notifications", {
   toEmail: text("to_email").notNull(),
   message: text("message").notNull(),
   read: integer("read", { mode: "boolean" }).notNull().default(false),
+  createdAt: text("created_at").notNull(),
+});
+
+export const subscriptionPlans = sqliteTable("subscription_plans", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  durationDays: integer("duration_days").notNull(),
+  price: integer("price").notNull(),
+  benefits: text("benefits").notNull(),
+  isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
+});
+
+export const userSubscriptions = sqliteTable("user_subscriptions", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  planId: text("plan_id").notNull(),
+  orderId: text("order_id").notNull().unique(),
+  pricePaid: integer("price_paid").notNull(),
+  status: text("status").notNull().default("pending"), // pending | active | expired | failed
+  startedAt: text("started_at"),
+  expiredAt: text("expired_at"),
+  createdAt: text("created_at").notNull(),
+  paymentMethod: text("payment_method"),
+  paymentRef: text("payment_ref"),
+});
+
+export const platformWithdrawals = sqliteTable("platform_withdrawals", {
+  id: text("id").primaryKey(),
+  amount: integer("amount").notNull(),
+  bankName: text("bank_name").notNull(),
+  accountNumber: text("account_number").notNull(),
+  accountHolder: text("account_holder").notNull(),
+  source: text("source").notNull().default("all"), // all | auto_cut | membership
+  status: text("status").notNull().default("completed"), // completed | pending
+  notes: text("notes"),
+  requestedBy: text("requested_by").notNull(),
   createdAt: text("created_at").notNull(),
 });

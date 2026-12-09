@@ -9,7 +9,7 @@ import { formatDate, formatIDR } from "@/lib/format";
 import { parseSeats } from "@/lib/seats";
 import PublicHeader from "@/components/PublicHeader";
 import RequireRole from "@/components/RequireRole";
-import { ArrowLeft, QrCode, Clock, CreditCard, RefreshCw } from "lucide-react";
+import { ArrowLeft, QrCode, Clock, CreditCard, RefreshCw, Crown } from "lucide-react";
 
 const METHODS = ["QRIS", "Virtual Account BCA", "GoPay"];
 
@@ -157,7 +157,18 @@ function TicketBody() {
   const { session } = useAuth();
   const [reason, setReason] = useState("");
   const [showRefundForm, setShowRefundForm] = useState(false);
+  const [isVipNow, setIsVipNow] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (session?.role !== "customer") return;
+    fetch("/api/subscriptions/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d) setIsVipNow(Boolean(d.isVip));
+      })
+      .catch(() => {});
+  }, [session?.role]);
 
   if (loading) {
     return (
@@ -182,7 +193,8 @@ function TicketBody() {
   const seats = parseSeats(order.seats);
   const adminFee = order.adminFee ?? 0;
   const ticketSubtotal = Math.max(0, order.total - adminFee);
-  const hasTicket = ["paid", "refund_requested", "refunded"].includes(order.status);
+  const hasTicket = ["paid", "checked_in", "refund_requested", "refunded"].includes(order.status);
+  const isVipTicket = Boolean(order.isVipMember || isVipNow);
 
   async function submitRefund(e) {
     e.preventDefault();
@@ -223,9 +235,16 @@ function TicketBody() {
 
         <div className={`mt-5 overflow-hidden rounded-xl border border-line bg-panel ${hasTicket ? "" : "opacity-75"}`}>
           <div className="border-b border-dashed border-line p-6 text-center">
-            <p className="text-[11px] font-semibold uppercase tracking-widest text-gold-text">
-              {hasTicket ? "E-Tiket Resmi" : "Ringkasan Pesanan"}
-            </p>
+            <div className="flex items-center justify-center gap-2">
+              <p className="text-[11px] font-semibold uppercase tracking-widest text-gold-text">
+                {order.status === "checked_in" ? "Sudah Check-in" : hasTicket ? "E-Tiket Resmi" : "Ringkasan Pesanan"}
+              </p>
+              {hasTicket && isVipTicket && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-gold/40 bg-gold/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-gold-text">
+                  <Crown size={11} /> VIP FAST-TRACK
+                </span>
+              )}
+            </div>
             <h1 className="mt-2 font-display text-2xl tracking-tight text-paper">{event?.name}</h1>
             <p className="mt-1.5 text-sm text-silver">
               {event?.venue}, {event?.city}
@@ -241,6 +260,14 @@ function TicketBody() {
               <div className="flex h-44 w-44 items-center justify-center rounded-xl border border-line bg-white p-3">
                 <QrCode size={120} className="text-[#18181b]" />
               </div>
+              <div className="text-center">
+                <p className="text-[11px] font-medium uppercase tracking-widest text-silver-dim">
+                  Kode Booking / Check-in
+                </p>
+                <p className="tabular-nums mt-1 font-mono text-base font-semibold tracking-wider text-gold-text">
+                  OVT-{String(order.id).replace(/^ord_/i, "").toUpperCase()}
+                </p>
+              </div>
               <p className="text-xs text-silver-dim">Tunjukkan kode ini di pintu masuk venue</p>
             </div>
           )}
@@ -255,6 +282,9 @@ function TicketBody() {
             <Row label="Kode pesanan" value={order.id} numeric />
             <Row label="Atas nama" value={order.buyerName} />
             {order.paymentMethod && hasTicket && <Row label="Metode bayar" value={order.paymentMethod} />}
+            {order.status === "checked_in" && order.checkedInAt && (
+              <Row label="Waktu check-in" value={new Date(order.checkedInAt).toLocaleString("id-ID")} numeric />
+            )}
           </div>
         </div>
 

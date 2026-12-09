@@ -1,12 +1,12 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useData } from "@/lib/store";
 import { formatIDR } from "@/lib/format";
 import QuotaBar from "@/components/QuotaBar";
 import BarChart from "@/components/BarChart";
 
-const COUNTED = ["paid", "refund_requested"];
+const COUNTED = ["paid", "checked_in", "refund_requested"];
 
 function dayLabel(iso) {
   return new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short" }).format(new Date(iso));
@@ -14,9 +14,16 @@ function dayLabel(iso) {
 
 export default function AnalyticsPage() {
   const { events, orders, loading } = useData();
+  const [selectedEventId, setSelectedEventId] = useState("all");
+
+  const scopedOrders = useMemo(
+    () => (selectedEventId === "all" ? orders : orders.filter((o) => o.eventId === selectedEventId)),
+    [orders, selectedEventId]
+  );
 
   const perEvent = useMemo(() => {
     return events
+      .filter((e) => selectedEventId === "all" || e.id === selectedEventId)
       .map((e) => {
         const sold = e.categories.reduce((n, c) => n + c.sold, 0);
         const quota = e.categories.reduce((n, c) => n + c.quota, 0);
@@ -24,11 +31,11 @@ export default function AnalyticsPage() {
         return { ...e, sold, quota, revenue };
       })
       .sort((a, b) => b.revenue - a.revenue);
-  }, [events]);
+  }, [events, selectedEventId]);
 
   const totals = useMemo(
     () =>
-      orders.reduce(
+      scopedOrders.reduce(
         (acc, o) => {
           if (!COUNTED.includes(o.status)) return acc;
           acc.revenue += o.total;
@@ -38,12 +45,12 @@ export default function AnalyticsPage() {
         },
         { revenue: 0, tickets: 0, orders: 0 }
       ),
-    [orders]
+    [scopedOrders]
   );
 
   const daily = useMemo(() => {
     const map = new Map();
-    for (const o of orders) {
+    for (const o of scopedOrders) {
       if (!COUNTED.includes(o.status)) continue;
       const key = o.createdAt.slice(0, 10);
       map.set(key, (map.get(key) || 0) + o.total);
@@ -51,7 +58,7 @@ export default function AnalyticsPage() {
     return Array.from(map.entries())
       .sort(([a], [b]) => (a < b ? -1 : 1))
       .map(([date, value]) => ({ label: dayLabel(date), value }));
-  }, [orders]);
+  }, [scopedOrders]);
 
   const byGenre = useMemo(() => {
     const map = new Map();
@@ -68,8 +75,29 @@ export default function AnalyticsPage() {
 
   return (
     <div>
-      <h1 className="font-display text-3xl tracking-tight text-paper">Analitik penjualan</h1>
-      <p className="mt-1 text-sm text-silver-dim">Ringkasan performa seluruh event.</p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-3xl tracking-tight text-paper">Analitik penjualan</h1>
+          <p className="mt-1 text-sm text-silver-dim">
+            {selectedEventId === "all"
+              ? "Ringkasan performa seluruh event."
+              : `Menampilkan analitik khusus konser: ${events.find((e) => e.id === selectedEventId)?.name ?? ""}`}
+          </p>
+        </div>
+        <select
+          value={selectedEventId}
+          onChange={(e) => setSelectedEventId(e.target.value)}
+          aria-label="Filter konser"
+          className="max-w-xs rounded-lg border border-line bg-panel px-3 py-2 text-sm text-paper focus:border-gold focus:outline-none"
+        >
+          <option value="all">Semua konser</option>
+          {events.map((e) => (
+            <option key={e.id} value={e.id}>
+              {e.name}
+            </option>
+          ))}
+        </select>
+      </div>
 
       <div className="mt-8 grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-line bg-line">
         <div className="bg-panel px-5 py-4">

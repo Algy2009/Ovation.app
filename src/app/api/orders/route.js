@@ -6,6 +6,7 @@ import { makeId, requireRole, requireSession } from "../_helpers";
 import { expireStaleOrders, releaseStock, reserveStock, PAYMENT_WINDOW_MIN } from "@/lib/payments";
 import { calculateAdminFee } from "@/lib/fees";
 import { parseSeats } from "@/lib/seats";
+import { getActiveSubscription, isEventInPresaleOnly } from "@/lib/subscriptions";
 
 const ACTIVE_SEAT_STATUSES = ["pending", "paid", "refund_requested"];
 const SEAT_CODE_RE = /^[A-Z]\d{1,2}$/;
@@ -45,9 +46,25 @@ export async function POST(req) {
   if (!event || !category || category.eventId !== event.id || event.status !== "published") {
     return NextResponse.json({ error: "Event atau kategori tidak ditemukan." }, { status: 404 });
   }
-  if (!Number.isInteger(qty) || qty < 1 || qty > event.purchaseLimit) {
+
+  const activeSub = await getActiveSubscription(session.user.id);
+  const isVip = Boolean(activeSub);
+
+  if (isEventInPresaleOnly(event) && !isVip) {
     return NextResponse.json(
-      { error: `Jumlah tiket melebihi batas ${event.purchaseLimit} per transaksi.` },
+      { error: "Event ini sedang dalam masa Pre-Sale khusus member VIP Pass." },
+      { status: 403 }
+    );
+  }
+
+  const maxAllowed = Math.min(event.purchaseLimit || 4, isVip ? 4 : 2);
+  if (!Number.isInteger(qty) || qty < 1 || qty > maxAllowed) {
+    return NextResponse.json(
+      {
+        error: isVip
+          ? `Jumlah tiket melebihi batas ${maxAllowed} per transaksi.`
+          : `Akun Regular maksimal ${maxAllowed} tiket per transaksi. Upgrade ke VIP Pass untuk beli hingga 4 tiket.`,
+      },
       { status: 400 }
     );
   }
@@ -93,7 +110,7 @@ export async function POST(req) {
 
   const id = makeId("ord");
   const subtotal = category.price * qty;
-  const adminFee = calculateAdminFee(subtotal);
+  const adminFee = isVip ? 0 : calculateAdminFee(subtotal);
   const total = subtotal + adminFee;
   const flagged = qty >= 4;
 
@@ -105,6 +122,7 @@ export async function POST(req) {
       qty,
       adminFee,
       total,
+      isVipMember: isVip,
       seats: requestedSeats.length > 0 ? JSON.stringify(requestedSeats) : null,
       buyerName: session.user.name,
       buyerEmail: session.user.email,

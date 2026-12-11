@@ -5,8 +5,9 @@ import { orders, events, ticketCategories } from "@/db/schema";
 import { requireSession } from "../../_helpers";
 import { expireStaleOrders } from "@/lib/payments";
 import { parseSeats } from "@/lib/seats";
+import { computeOrderBreakdown, computeFinancialSnapshot } from "@/lib/finance";
 
-const PAID_STATUSES = new Set(["paid", "checked_in", "refund_requested", "refunded"]);
+const TICKET_VISIBLE_STATUSES = new Set(["paid", "checked_in", "refund_requested", "refunded"]);
 const CANCELLED_GROUP = new Set(["expired", "cancelled", "failed", "blocked"]);
 
 function makeTicketCode(orderId) {
@@ -47,19 +48,21 @@ export async function GET(req) {
       const ev = eventMap.get(o.eventId);
       const cat = categoryMap.get(o.categoryId);
       const seats = parseSeats(o.seats);
-      const adminFee = o.adminFee ?? 0;
-      const subtotal = Math.max(0, o.total - adminFee);
-      const isPaid = PAID_STATUSES.has(o.status);
-      const ticketCode = isPaid ? makeTicketCode(o.id) : null;
+      const b = computeOrderBreakdown(o);
+      const hasTicket = TICKET_VISIBLE_STATUSES.has(o.status);
+      const ticketCode = hasTicket ? makeTicketCode(o.id) : null;
 
       return {
         ...o,
-        adminFee,
-        subtotal,
+        adminFee: b.adminFee,
+        subtotal: b.subtotalTiket,
+        potonganPlatform: b.potonganPlatform,
+        pendapatanPlatform: b.pendapatanPlatform,
+        pendapatanBersihEo: b.pendapatanBersihEo,
         isVipMember: Boolean(o.isVipMember),
         seats,
         ticketCode,
-        qrPayload: isPaid
+        qrPayload: hasTicket
           ? JSON.stringify({ code: ticketCode, orderId: o.id, eventId: o.eventId, qty: o.qty, seats })
           : null,
         event: ev
@@ -85,28 +88,28 @@ export async function GET(req) {
     })
     .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
 
+  // Shared Single Source of Truth financial calculation
+  const fin = computeFinancialSnapshot({ orders: enriched });
+
+  let pendingOrders = 0;
+  let failedOrExpiredOrders = 0;
+  for (const o of enriched) {
+    if (o.status === "pending") pendingOrders += 1;
+    else if (CANCELLED_GROUP.has(o.status)) failedOrExpiredOrders += 1;
+  }
+
   const summary = {
     totalOrders: enriched.length,
-    paidOrders: 0,
-    paidTickets: 0,
-    pendingOrders: 0,
-    failedOrExpiredOrders: 0,
-    totalRevenue: 0,
-    totalAdminFees: 0,
+    paidOrders: fin.paidOrders,
+    paidTickets: fin.paidTickets,
+    pendingOrders,
+    failedOrExpiredOrders,
+    totalRevenue: fin.totalRevenue,
+    totalSubtotalTiket: fin.totalSubtotalTiket,
+    totalAdminFees: fin.totalAdminFees,
+    ticketAutoCutFee: fin.ticketAutoCutFee,
+    eoNetRevenue: fin.eoNetRevenue,
   };
-
-  for (const o of enriched) {
-    if (o.status === "paid" || o.status === "checked_in") {
-      summary.paidOrders += 1;
-      summary.paidTickets += o.qty;
-      summary.totalRevenue += o.total;
-      summary.totalAdminFees += o.adminFee;
-    } else if (o.status === "pending") {
-      summary.pendingOrders += 1;
-    } else if (CANCELLED_GROUP.has(o.status)) {
-      summary.failedOrExpiredOrders += 1;
-    }
-  }
 
   const filtered = enriched.filter((o) => {
     if (statusFilter && statusFilter !== "all") {

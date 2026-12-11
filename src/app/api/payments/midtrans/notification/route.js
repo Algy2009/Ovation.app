@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { applyMidtransStatus, paymentMode, verifySignature } from "@/lib/payments";
 import { applyMidtransSubscriptionStatus } from "@/lib/subscriptions";
+import { revalidateAllFinancialAndEventPaths } from "@/lib/finance";
 
 // Webhook that Midtrans calls whenever a payment changes status.
 // Configure its URL in the Midtrans dashboard (Settings > Payment > Notification URL).
@@ -18,5 +19,6 @@ export async function POST(req) {
     await applyMidtransStatus(body);
   }
 
+  revalidateAllFinancialAndEventPaths();
   return NextResponse.json({ ok: true });
 }

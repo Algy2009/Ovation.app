@@ -153,12 +153,9 @@ function PendingPanel({ order }) {
 
 function TicketBody() {
   const { orderId } = useParams();
-  const { getOrder, getEvent, requestRefund, loading } = useData();
+  const { getOrder, getEvent, loading } = useData();
   const { session } = useAuth();
-  const [reason, setReason] = useState("");
-  const [showRefundForm, setShowRefundForm] = useState(false);
   const [isVipNow, setIsVipNow] = useState(false);
-  const [error, setError] = useState("");
 
   useEffect(() => {
     if (session?.role !== "customer") return;
@@ -195,17 +192,6 @@ function TicketBody() {
   const ticketSubtotal = Math.max(0, order.total - adminFee);
   const hasTicket = ["paid", "checked_in", "refund_requested", "refunded"].includes(order.status);
   const isVipTicket = Boolean(order.isVipMember || isVipNow);
-
-  async function submitRefund(e) {
-    e.preventDefault();
-    if (!reason.trim()) return;
-    try {
-      await requestRefund(order.id, reason.trim());
-      setShowRefundForm(false);
-    } catch (err) {
-      setError(err.message);
-    }
-  }
 
   const endedMessage = {
     expired: "Waktu pembayaran habis. Pesanan dibatalkan dan tiket dikembalikan ke stok.",
@@ -288,55 +274,15 @@ function TicketBody() {
           </div>
         </div>
 
-        {order.status === "paid" && !showRefundForm && (
-          <button
-            onClick={() => setShowRefundForm(true)}
-            className="mt-4 w-full rounded-lg border border-line bg-panel px-4 py-2.5 text-sm font-medium text-silver transition-colors hover:border-red/50 hover:text-red"
-          >
-            Ajukan refund
-          </button>
-        )}
-
         {order.status === "refund_requested" && (
           <p className="mt-4 rounded-xl border border-line bg-panel px-4 py-3 text-sm text-silver-dim">
-            Permintaan refund kamu sedang ditinjau tim kami.
+            Pengajuan refund dari promotor untuk pesanan ini sedang ditinjau Superadmin.
           </p>
         )}
         {order.status === "refunded" && (
           <p className="mt-4 rounded-xl border border-gold/30 bg-gold/10 px-4 py-3 text-sm font-medium text-gold-text">
             Refund untuk pesanan ini sudah selesai diproses.
           </p>
-        )}
-
-        {showRefundForm && (
-          <form onSubmit={submitRefund} className="mt-4 space-y-3 rounded-xl border border-line bg-panel p-5">
-            <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-paper">Alasan refund</span>
-              <textarea
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                rows={3}
-                placeholder="Ceritakan alasan kamu mengajukan refund"
-                className="w-full rounded-lg border border-line bg-ink px-3 py-2 text-sm text-paper placeholder:text-silver-dim focus:border-gold focus:outline-none"
-              />
-            </label>
-            <div className="flex items-center gap-3">
-              <button
-                type="submit"
-                className="rounded-lg bg-gold px-4 py-2 text-sm font-semibold text-on-gold hover:opacity-90"
-              >
-                Kirim permintaan
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowRefundForm(false)}
-                className="text-sm text-silver-dim hover:text-paper"
-              >
-                Batal
-              </button>
-            </div>
-            {error && <p className="text-sm text-red">{error}</p>}
-          </form>
         )}
       </main>
     </div>

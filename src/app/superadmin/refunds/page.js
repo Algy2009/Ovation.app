@@ -45,7 +45,7 @@ export default function RefundsPage() {
     <div>
       <h1 className="font-display text-3xl tracking-tight text-paper">Refund & komplain</h1>
       <p className="mt-1 text-sm text-silver-dim">
-        Tinjau permintaan pengembalian dana dari pembeli (bisa disetujui Full 100% atau Sebagian).
+        Tinjau pengajuan pengembalian dana dari Admin / Promotor (bisa disetujui Full 100% atau Sebagian).
       </p>
 
       <h2 className="mt-8 font-display text-lg tracking-tight text-paper">Menunggu keputusan</h2>
@@ -57,7 +57,8 @@ export default function RefundsPage() {
         )}
         {pending.map((r) => {
           const { order, event } = eventNameFor(r.orderId);
-          const type = modes[r.id] || "full";
+          const type = modes[r.id] || r.refundType || "full";
+          const defaultPartial = r.refundType === "partial" && r.refundAmount ? String(r.refundAmount) : "";
           return (
             <div key={r.id} className="rounded-md border border-line bg-panel px-5 py-4">
               <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-start">
@@ -84,7 +85,7 @@ export default function RefundsPage() {
                         type="number"
                         min="1"
                         max={Math.max(1, (order?.total ?? 1) - 1)}
-                        value={amounts[r.id] ?? ""}
+                        value={amounts[r.id] ?? defaultPartial}
                         onChange={(e) => setAmounts((a) => ({ ...a, [r.id]: e.target.value }))}
                         placeholder="Nominal refund (Rp)"
                         className="tabular-nums w-44 rounded-md border border-line bg-ink px-3 py-1.5 text-xs text-paper placeholder:text-silver-dim focus:border-gold focus:outline-none"

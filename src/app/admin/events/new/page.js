@@ -121,7 +121,7 @@ export default function NewEventPage() {
         </div>
 
         <p className="rounded-md border border-dashed border-line px-3 py-2.5 text-xs text-silver-dim">
-          Event disimpan sebagai draf. Tambahkan kategori tiket di halaman berikutnya, lalu tayangkan.
+          Event disimpan sebagai draf. Tambahkan kategori tiket di halaman berikutnya, lalu ajukan persetujuan Superadmin.
         </p>
 
         {error && <p className="text-sm text-red">{error}</p>}

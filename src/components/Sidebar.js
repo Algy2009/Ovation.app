@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -9,8 +10,8 @@ import {
   LineChart,
   Wallet,
   ShieldCheck,
+  CheckSquare,
   Headset,
-  ShieldAlert,
   RotateCcw,
   Receipt,
   Crown,
@@ -35,19 +36,30 @@ const ADMIN_NAV = [
 
 const SUPERADMIN_NAV = [
   { href: "/superadmin", label: "Ringkasan", icon: LayoutGrid, exact: true },
+  { href: "/superadmin/events", label: "Persetujuan Event", icon: CheckSquare, badgeKey: "pendingEvents" },
   { href: "/superadmin/organizers", label: "Event Organizer", icon: ShieldCheck },
   { href: "/superadmin/orders", label: "Riwayat Pemesanan", icon: Receipt },
   { href: "/superadmin/subscriptions", label: "Langganan VIP", icon: Crown },
   { href: "/superadmin/withdrawals", label: "Penarikan Dana", icon: Landmark },
   { href: "/superadmin/support", label: "Customer Service", icon: Headset },
-  { href: "/superadmin/fraud", label: "Anti Calo & Fraud", icon: ShieldAlert },
   { href: "/superadmin/refunds", label: "Refund & Komplain", icon: RotateCcw },
 ];
 
 export default function Sidebar({ section = "admin" }) {
   const pathname = usePathname();
   const { session, logout } = useAuth();
+  const [pendingEvents, setPendingEvents] = useState(0);
   const nav = section === "superadmin" ? SUPERADMIN_NAV : ADMIN_NAV;
+
+  useEffect(() => {
+    if (section !== "superadmin") return;
+    fetch("/api/superadmin/events")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d) setPendingEvents(Number(d.pendingCount ?? 0));
+      })
+      .catch(() => {});
+  }, [section, pathname]);
 
   function handleLogout() {
     logout();
@@ -69,8 +81,9 @@ export default function Sidebar({ section = "admin" }) {
       </div>
 
       <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-4">
-        {nav.map(({ href, label, icon: Icon, exact }) => {
+        {nav.map(({ href, label, icon: Icon, exact, badgeKey }) => {
           const active = exact ? pathname === href : pathname.startsWith(href);
+          const badge = badgeKey === "pendingEvents" ? pendingEvents : 0;
           return (
             <Link
               key={href}
@@ -82,7 +95,12 @@ export default function Sidebar({ section = "admin" }) {
               }`}
             >
               <Icon size={16} strokeWidth={1.9} className={active ? "text-gold-text" : "text-silver-dim"} />
-              <span className="truncate">{label}</span>
+              <span className="flex-1 truncate">{label}</span>
+              {badge > 0 && (
+                <span className="tabular-nums rounded-full bg-gold px-1.5 py-0.5 text-[10px] font-bold text-on-gold">
+                  {badge}
+                </span>
+              )}
             </Link>
           );
         })}

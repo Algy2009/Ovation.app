@@ -4,6 +4,7 @@ import { db } from "@/db/client";
 import { events, orders, refundRequests, notifications } from "@/db/schema";
 import { makeId, requireRole } from "../../../_helpers";
 import { releaseStock } from "@/lib/payments";
+import { revalidateAllFinancialAndEventPaths } from "@/lib/finance";
 
 export async function POST(req, { params }) {
   const { error } = await requireRole("admin", "super_admin");
@@ -66,6 +67,7 @@ export async function POST(req, { params }) {
     }
   }
 
+  revalidateAllFinancialAndEventPaths(id);
   return NextResponse.json({
     ok: true,
     affectedPaidOrders,

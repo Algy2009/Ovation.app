@@ -6,7 +6,7 @@ import { formatIDR } from "@/lib/format";
 import QuotaBar from "@/components/QuotaBar";
 import BarChart from "@/components/BarChart";
 
-const COUNTED = ["paid", "checked_in", "refund_requested"];
+const COUNTED = ["paid", "checked_in"];
 
 function dayLabel(iso) {
   return new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short" }).format(new Date(iso));

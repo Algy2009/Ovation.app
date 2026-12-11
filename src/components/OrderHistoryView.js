@@ -70,6 +70,12 @@ export default function OrderHistoryView({ isSuperAdmin = false }) {
   });
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState(null);
+  const [refundOpen, setRefundOpen] = useState(false);
+  const [refundReason, setRefundReason] = useState("");
+  const [refundType, setRefundType] = useState("full");
+  const [refundAmount, setRefundAmount] = useState("");
+  const [refundBusy, setRefundBusy] = useState(false);
+  const [refundError, setRefundError] = useState("");
 
   // Debounce search input
   useEffect(() => {
@@ -105,6 +111,42 @@ export default function OrderHistoryView({ isSuperAdmin = false }) {
   }, [loadHistory]);
 
   const hasActiveFilter = status !== "all" || eventId !== "all" || search.trim() !== "";
+
+  function openDetail(order) {
+    setSelected(order);
+    setRefundOpen(false);
+    setRefundReason("");
+    setRefundType("full");
+    setRefundAmount("");
+    setRefundError("");
+  }
+
+  async function handleSubmitRefund(e) {
+    e.preventDefault();
+    if (!selected || !refundReason.trim()) return;
+    setRefundError("");
+    setRefundBusy(true);
+    try {
+      const res = await fetch(`/api/orders/${selected.id}/refund`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          reason: refundReason.trim(),
+          refundType,
+          refundAmount: refundType === "partial" ? Number(refundAmount) : selected.total,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Gagal mengajukan refund.");
+      setSelected(null);
+      setRefundOpen(false);
+      await loadHistory();
+    } catch (err) {
+      setRefundError(err.message);
+    } finally {
+      setRefundBusy(false);
+    }
+  }
 
   function resetFilters() {
     setSearchInput("");
@@ -309,7 +351,7 @@ export default function OrderHistoryView({ isSuperAdmin = false }) {
                     <td className="px-4 py-3.5 text-right align-top">
                       <button
                         type="button"
-                        onClick={() => setSelected(o)}
+                        onClick={() => openDetail(o)}
                         className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-ink px-2.5 py-1.5 text-xs font-medium text-paper transition-colors hover:border-gold/50 hover:text-gold-text"
                       >
                         <Eye size={13} /> Detail
@@ -423,6 +465,68 @@ export default function OrderHistoryView({ isSuperAdmin = false }) {
                       {selected.ticketCode}
                     </p>
                   </div>
+                </div>
+              )}
+
+              {selected.status === "paid" && (
+                <div className="border-t border-line pt-4">
+                  {!refundOpen ? (
+                    <button
+                      type="button"
+                      onClick={() => setRefundOpen(true)}
+                      className="w-full rounded-lg border border-red/40 py-2.5 text-xs font-semibold text-red transition-colors hover:bg-red/10"
+                    >
+                      Ajukan Refund Tiket (Admin / Promotor)
+                    </button>
+                  ) : (
+                    <form onSubmit={handleSubmitRefund} className="space-y-3 rounded-xl border border-red/30 bg-ink p-4">
+                      <p className="text-xs font-semibold text-red">Ajukan Pengembalian Dana Tiket</p>
+                      <select
+                        value={refundType}
+                        onChange={(e) => setRefundType(e.target.value)}
+                        className="w-full rounded-lg border border-line bg-panel px-3 py-2 text-xs text-paper focus:border-gold focus:outline-none"
+                      >
+                        <option value="full">Refund Penuh (100% · {formatIDR(selected.total)})</option>
+                        <option value="partial">Refund Sebagian (Nominal Custom)</option>
+                      </select>
+                      {refundType === "partial" && (
+                        <input
+                          type="number"
+                          min="1"
+                          max={Math.max(1, selected.total - 1)}
+                          value={refundAmount}
+                          onChange={(e) => setRefundAmount(e.target.value)}
+                          placeholder={`Nominal refund (< ${selected.total})`}
+                          className="tabular-nums w-full rounded-lg border border-line bg-panel px-3 py-2 text-xs text-paper placeholder:text-silver-dim focus:border-gold focus:outline-none"
+                        />
+                      )}
+                      <textarea
+                        required
+                        rows={2}
+                        value={refundReason}
+                        onChange={(e) => setRefundReason(e.target.value)}
+                        placeholder="Alasan refund dari promotor / admin..."
+                        className="w-full rounded-lg border border-line bg-panel px-3 py-2 text-xs text-paper placeholder:text-silver-dim focus:border-gold focus:outline-none"
+                      />
+                      {refundError && <p className="text-xs text-red">{refundError}</p>}
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="submit"
+                          disabled={refundBusy}
+                          className="rounded-lg bg-red px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                        >
+                          {refundBusy ? "Mengirim…" : "Kirim Pengajuan Refund"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setRefundOpen(false)}
+                          className="text-xs text-silver-dim hover:text-paper"
+                        >
+                          Batal
+                        </button>
+                      </div>
+                    </form>
+                  )}
                 </div>
               )}
             </div>

@@ -26,11 +26,15 @@ export const events = sqliteTable("events", {
   date: text("date").notNull(),
   time: text("time"),
   genre: text("genre").notNull(),
-  status: text("status").notNull().default("draft"), // draft | published
+  status: text("status").notNull().default("draft"), // draft | pending_approval | published | rejected | cancelled
   organizerId: text("organizer_id"),
   highDemand: integer("high_demand", { mode: "boolean" }).notNull().default(false),
   purchaseLimit: integer("purchase_limit").notNull().default(4),
   presaleStartAt: text("presale_start_at"),
+  submittedAt: text("submitted_at"),
+  reviewedBy: text("reviewed_by"),
+  reviewedAt: text("reviewed_at"),
+  rejectionReason: text("rejection_reason"),
   cancelReason: text("cancel_reason"),
   description: text("description"),
   poster: text("poster"),

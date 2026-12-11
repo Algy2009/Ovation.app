@@ -23,6 +23,7 @@ export default function EventDetailPage() {
   const [cancellingEvent, setCancellingEvent] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
   const [cancelBusy, setCancelBusy] = useState(false);
+  const [submittingApproval, setSubmittingApproval] = useState(false);
   const [form, setForm] = useState(null);
   const [error, setError] = useState("");
 
@@ -64,11 +65,17 @@ export default function EventDetailPage() {
     }
   }
 
-  async function toggleStatus() {
+  async function handleSubmitApproval() {
+    setSubmittingApproval(true);
     try {
-      await updateEvent(event.id, { status: event.status === "published" ? "draft" : "published" });
+      const res = await fetch(`/api/events/${event.id}/submit-approval`, { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Gagal mengajukan persetujuan.");
+      window.location.reload();
     } catch (err) {
       alert(err.message);
+    } finally {
+      setSubmittingApproval(false);
     }
   }
 
@@ -163,19 +170,25 @@ export default function EventDetailPage() {
                 <div className="flex items-center gap-2">
                   <h1 className="font-display text-3xl tracking-tight text-paper">{event.name}</h1>
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[11px] ${
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
                       event.status === "published"
-                        ? "bg-gold/15 text-gold-text"
-                        : event.status === "cancelled"
-                          ? "bg-red/15 text-red"
-                          : "bg-silver-dim/15 text-silver-dim"
+                        ? "border border-gold/40 bg-gold/15 text-gold-text"
+                        : event.status === "pending_approval"
+                          ? "border border-gold/40 bg-gold/10 text-gold-text"
+                          : event.status === "rejected" || event.status === "cancelled"
+                            ? "border border-red/40 bg-red/10 text-red"
+                            : "bg-panel-raised text-silver-dim"
                     }`}
                   >
                     {event.status === "published"
                       ? "Tayang"
-                      : event.status === "cancelled"
-                        ? "Gagal Tayang (Dibatalkan)"
-                        : "Draf"}
+                      : event.status === "pending_approval"
+                        ? "Menunggu Persetujuan"
+                        : event.status === "rejected"
+                          ? "Ditolak"
+                          : event.status === "cancelled"
+                            ? "Gagal Tayang (Dibatalkan)"
+                            : "Draf"}
                   </span>
                   {event.highDemand && (
                     <span className="rounded-full bg-red/15 px-2 py-0.5 text-[11px] text-red">Antrian virtual aktif</span>
@@ -185,6 +198,17 @@ export default function EventDetailPage() {
                   {event.venue}, {event.city} · {formatDate(event.date)}{event.time ? `, ${event.time}` : ""} · {event.genre}
                 </p>
                 <p className="mt-1 text-xs text-silver-dim">Batas pembelian: {event.purchaseLimit} tiket / transaksi</p>
+                {event.status === "pending_approval" && (
+                  <p className="mt-3 rounded-lg border border-gold/40 bg-gold/10 px-3.5 py-2.5 text-xs text-gold-text">
+                    Event ini sedang ditinjau oleh Superadmin dan belum tampil di halaman customer.
+                  </p>
+                )}
+                {event.status === "rejected" && (
+                  <div className="mt-3 rounded-lg border border-red/40 bg-red/10 px-3.5 py-2.5 text-xs text-red">
+                    <p className="font-semibold">Event ditolak oleh Superadmin</p>
+                    <p className="mt-1">{event.rejectionReason || "Silakan perbaiki detail event lalu ajukan ulang."}</p>
+                  </div>
+                )}
                 {event.status === "cancelled" && event.cancelReason && (
                   <p className="mt-2 rounded-md border border-red/30 bg-red/10 px-3 py-2 text-xs text-red">
                     Alasan pembatalan: {event.cancelReason}
@@ -197,21 +221,31 @@ export default function EventDetailPage() {
                 <button onClick={startEdit} className="flex items-center gap-1.5 rounded-md border border-line px-3 py-2 text-sm text-silver hover:border-gold hover:text-gold-text">
                   <Pencil size={14} /> Edit
                 </button>
-                {event.status !== "cancelled" && (
-                  <>
-                    <button
-                      onClick={toggleStatus}
-                      className="rounded-md border border-line px-3 py-2 text-sm text-silver hover:border-gold hover:text-gold-text"
-                    >
-                      {event.status === "published" ? "Jadikan draf" : "Tayangkan"}
-                    </button>
-                    <button
-                      onClick={() => setCancellingEvent((v) => !v)}
-                      className="rounded-md border border-red/40 px-3 py-2 text-xs font-medium text-red hover:bg-red/10"
-                    >
-                      Batalkan Konser (Gagal Tayang)
-                    </button>
-                  </>
+                {(event.status === "draft" || event.status === "rejected") && (
+                  <button
+                    disabled={event.categories.length === 0 || submittingApproval}
+                    title={
+                      event.categories.length === 0
+                        ? "Tambahkan minimal 1 kategori tiket terlebih dahulu sebelum mengajukan persetujuan."
+                        : "Ajukan event ke Superadmin untuk ditinjau dan ditayangkan"
+                    }
+                    onClick={handleSubmitApproval}
+                    className="rounded-md bg-gold px-3.5 py-2 text-xs font-semibold text-on-gold transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    {submittingApproval
+                      ? "Mengajukan…"
+                      : event.status === "rejected"
+                        ? "Ajukan Ulang"
+                        : "Ajukan Persetujuan Superadmin"}
+                  </button>
+                )}
+                {event.status === "published" && (
+                  <button
+                    onClick={() => setCancellingEvent((v) => !v)}
+                    className="rounded-md border border-red/40 px-3 py-2 text-xs font-medium text-red hover:bg-red/10"
+                  >
+                    Batalkan Konser (Gagal Tayang)
+                  </button>
                 )}
                 <button onClick={handleDeleteEvent} className="flex items-center gap-1 text-xs text-silver-dim hover:text-red">
                   <Trash2 size={12} /> Hapus event

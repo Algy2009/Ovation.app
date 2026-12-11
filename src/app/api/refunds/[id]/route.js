@@ -4,6 +4,7 @@ import { db } from "@/db/client";
 import { refundRequests, orders, notifications } from "@/db/schema";
 import { makeId, requireRole } from "../../_helpers";
 import { releaseStock } from "@/lib/payments";
+import { revalidateAllFinancialAndEventPaths } from "@/lib/finance";
 
 export async function PATCH(req, { params }) {
   const { error } = await requireRole("super_admin");
@@ -70,5 +71,6 @@ export async function PATCH(req, { params }) {
     });
   }
 
+  revalidateAllFinancialAndEventPaths(order?.eventId ?? null);
   return NextResponse.json({ ok: true, refundType, refundAmount });
 }

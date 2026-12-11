@@ -10,6 +10,7 @@ import {
   failSubscriptionByOrderId,
   getActiveSubscription,
 } from "@/lib/subscriptions";
+import { revalidateAllFinancialAndEventPaths } from "@/lib/finance";
 
 export async function POST(req) {
   const { session, error } = await requireRole("customer");
@@ -52,6 +53,7 @@ export async function POST(req) {
     }
   }
 
+  revalidateAllFinancialAndEventPaths();
   const activeSubscription = await getActiveSubscription(session.user.id);
   return NextResponse.json({
     isVip: Boolean(activeSubscription),

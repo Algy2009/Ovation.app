@@ -2,46 +2,34 @@ import { NextResponse } from "next/server";
 import { db } from "@/db/client";
 import { orders, userSubscriptions, platformWithdrawals } from "@/db/schema";
 import { makeId, requireRole } from "../../_helpers";
+import { computeFinancialSnapshot, revalidateAllFinancialAndEventPaths } from "@/lib/finance";
 
-const COUNTED_TICKET_STATUSES = new Set(["paid", "checked_in"]);
-const PLATFORM_CUT_RATE = 0.05;
-
-async function computeSummary() {
+async function computeWithdrawalData() {
   const [orderRows, subRows, withdrawalRows] = await Promise.all([
     db.select().from(orders),
     db.select().from(userSubscriptions),
     db.select().from(platformWithdrawals),
   ]);
 
-  let ticketAutoCutFee = 0;
-  for (const o of orderRows) {
-    if (!COUNTED_TICKET_STATUSES.has(o.status)) continue;
-    const adminFee = o.adminFee ?? 0;
-    const subtotal = Math.max(0, o.total - adminFee);
-    const organizerCut = Math.round(subtotal * PLATFORM_CUT_RATE);
-    ticketAutoCutFee += organizerCut + adminFee;
-  }
-
-  let membershipRevenue = 0;
-  for (const s of subRows) {
-    if (s.status === "active" || s.status === "expired") {
-      membershipRevenue += s.pricePaid;
-    }
-  }
-
-  const grossPlatformBalance = ticketAutoCutFee + membershipRevenue;
-  const totalWithdrawn = withdrawalRows.reduce((sum, w) => sum + w.amount, 0);
-  const availableBalance = Math.max(0, grossPlatformBalance - totalWithdrawn);
+  const snap = computeFinancialSnapshot({
+    orders: orderRows,
+    subscriptions: subRows,
+    withdrawals: withdrawalRows,
+  });
 
   const history = [...withdrawalRows].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
 
   return {
     summary: {
-      ticketAutoCutFee,
-      membershipRevenue,
-      grossPlatformBalance,
-      totalWithdrawn,
-      availableBalance,
+      ticketAutoCutFee: snap.ticketAutoCutFee,
+      totalPlatformCut: snap.totalPlatformCut,
+      totalAdminFees: snap.totalAdminFees,
+      membershipRevenue: snap.membershipRevenue,
+      grossPlatformBalance: snap.grossPlatformBalance,
+      totalWithdrawn: snap.totalWithdrawn,
+      availableBalance: snap.availableBalance,
+      availableAutoCut: snap.availableAutoCut,
+      availableMembership: snap.availableMembership,
     },
     history,
   };
@@ -51,7 +39,7 @@ export async function GET() {
   const { error } = await requireRole("super_admin");
   if (error) return error;
 
-  const data = await computeSummary();
+  const data = await computeWithdrawalData();
   return NextResponse.json(data);
 }
 
@@ -74,10 +62,23 @@ export async function POST(req) {
     return NextResponse.json({ error: "Nama bank, nomor rekening, dan atas nama wajib diisi." }, { status: 400 });
   }
 
-  const current = await computeSummary();
-  if (amount > current.summary.availableBalance) {
+  const current = await computeWithdrawalData();
+  const maxForSource =
+    source === "auto_cut"
+      ? current.summary.availableAutoCut
+      : source === "membership"
+        ? current.summary.availableMembership
+        : current.summary.availableBalance;
+
+  if (amount > maxForSource) {
+    const label =
+      source === "auto_cut"
+        ? "saldo Auto-Potong Tiket"
+        : source === "membership"
+          ? "saldo Pendapatan VIP Pass"
+          : "saldo tersedia pemilik platform";
     return NextResponse.json(
-      { error: "Nominal penarikan melebihi saldo pemilik platform yang tersedia." },
+      { error: `Nominal penarikan melebihi ${label} (maks. Rp ${maxForSource.toLocaleString("id-ID")}).` },
       { status: 400 }
     );
   }
@@ -95,6 +96,7 @@ export async function POST(req) {
     createdAt: new Date().toISOString(),
   });
 
-  const updated = await computeSummary();
+  revalidateAllFinancialAndEventPaths();
+  const updated = await computeWithdrawalData();
   return NextResponse.json(updated, { status: 201 });
 }
